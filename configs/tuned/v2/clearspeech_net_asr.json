@@ -1,0 +1,84 @@
+{
+  "languages": {
+    "en": {
+      "tuned_on_part": "dev",
+      "objective": "corpus WER over ['snr10', 'snr0']",
+      "best_params": {
+        "mask_floor": 0.6
+      },
+      "best_dev_wer": 0.10411532774765894,
+      "trials": [
+        {
+          "params": {
+            "mask_floor": 0.2
+          },
+          "dev_wer": 0.12000985707244949,
+          "n_rows": 400
+        },
+        {
+          "params": {
+            "mask_floor": 0.4
+          },
+          "dev_wer": 0.10719566288812223,
+          "n_rows": 400
+        },
+        {
+          "params": {
+            "mask_floor": 0.6
+          },
+          "dev_wer": 0.10411532774765894,
+          "n_rows": 400
+        },
+        {
+          "params": {
+            "mask_floor": 0.8
+          },
+          "dev_wer": 0.1054706752094628,
+          "n_rows": 400
+        }
+      ],
+      "checkpoint": "models/clearspeech_net_asr/best.pt",
+      "timestamp": "2026-12-04T22:28:19"
+    },
+    "ar": {
+      "tuned_on_part": "dev",
+      "objective": "corpus WER over ['snr10', 'snr0']",
+      "best_params": {
+        "mask_floor": 0.8
+      },
+      "best_dev_wer": 0.4088937093275488,
+      "trials": [
+        {
+          "params": {
+            "mask_floor": 0.2
+          },
+          "dev_wer": 0.4806127982646421,
+          "n_rows": 400
+        },
+        {
+          "params": {
+            "mask_floor": 0.4
+          },
+          "dev_wer": 0.4299078091106291,
+          "n_rows": 400
+        },
+        {
+          "params": {
+            "mask_floor": 0.6
+          },
+          "dev_wer": 0.4117407809110629,
+          "n_rows": 400
+        },
+        {
+          "params": {
+            "mask_floor": 0.8
+          },
+          "dev_wer": 0.4088937093275488,
+          "n_rows": 400
+        }
+      ],
+      "checkpoint": "models/clearspeech_net_asr/best.pt",
+      "timestamp": "2026-12-04T23:20:55"
+    }
+  }
+}

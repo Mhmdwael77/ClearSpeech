@@ -1,0 +1,171 @@
+seed: 0
+paths:
+  data_root: data
+  manifests: data/manifests/v2
+  mixtures: data/mixtures/v2
+  enhanced: data/enhanced
+  results: results
+languages:
+  en:
+    dataset: librispeech
+    whisper_language: en
+    dev_split: dev-clean
+    test_split: test-clean
+    source_root: data/eval_v2/LibriSpeech
+    pilot_utterances_per_part: 200
+    max_utterances_per_speaker: 10
+  ar:
+    dataset: fleurs
+    whisper_language: ar
+    dev_split: dev
+    test_split: test
+    source_root: data/eval_v2/fleurs_ar_eg
+    common_voice_root: null
+    pilot_utterances_per_part: 200
+    max_utterances_per_speaker: 2
+noise:
+  source: musan_hf
+  musan_hf_repo: FluidInference/musan
+  musan_hf_revision: 3edcfdf89b56dbe6a395ff29f9c29489e03d1321
+  musan_local_root: null
+  min_duration_s: 20.0
+  files_per_category_per_part: 6
+  categories:
+  - background
+  - other_noise
+mixing:
+  snrs_db:
+  - 20
+  - 10
+  - 0
+  peak_limit: 0.99
+  snr_tolerance_db: 0.05
+asr:
+  model_name: small
+  device: auto
+  download_root: null
+  decoding:
+    task: transcribe
+    temperature: 0.0
+    beam_size: 5
+    best_of: null
+    condition_on_previous_text: false
+    fp16: null
+enhancement:
+  methods:
+  - none
+  - spectral_gating
+  - deepfilternet2
+  - resample_control
+  - clearspeech_net
+  - clearspeech_net_asr
+  enhance_clean: true
+  spectral_gating:
+    tuned_params_file: configs/tuned_spectral_gating.json
+    defaults:
+      stationary: false
+      prop_decrease: 1.0
+      n_fft: 512
+      time_constant_s: 2.0
+      freq_mask_smooth_hz: 500
+      time_mask_smooth_ms: 50
+    tuning_grid:
+      stationary:
+      - false
+      - true
+      prop_decrease:
+      - 0.5
+      - 0.75
+      - 1.0
+    tuning_snrs_db:
+    - 10
+    - 0
+  deepfilternet2:
+    model: DeepFilterNet2
+    device: auto
+    atten_lim_db: null
+  resample_control:
+    intermediate_sr: 48000
+  clearspeech_net:
+    checkpoint: models/clearspeech_net/best.pt
+    device: auto
+    mask_floor: null
+    tuned_params_file: configs/tuned/v2/clearspeech_net.json
+    tuning_grid:
+    - 0.2
+    - 0.4
+    - 0.6
+    - 0.8
+    tuning_snrs_db:
+    - 10
+    - 0
+  clearspeech_net_asr:
+    checkpoint: models/clearspeech_net_asr/best.pt
+    device: auto
+    mask_floor: null
+    tuned_params_file: configs/tuned/v2/clearspeech_net_asr.json
+    tuning_grid:
+    - 0.2
+    - 0.4
+    - 0.6
+    - 0.8
+    tuning_snrs_db:
+    - 10
+    - 0
+training:
+  en_root: data/train/LibriSpeech
+  ar_root: data/train/fleurs_ar_eg
+  noise_files_per_category:
+    background: 22
+    other_noise: 160
+  noise_min_s: 3.0
+  noise_max_s: 90.0
+  val_fraction: 0.1
+  segment_s: 4.0
+  snr_range_db:
+  - -5
+  - 25
+  clean_prob: 0.1
+  batch_size: 16
+  steps_per_epoch: 250
+  val_samples: 256
+  max_epochs: 40
+  max_minutes: 45
+  lr: 0.001
+  weight_decay: 0.0001
+  grad_clip: 5.0
+  model:
+    n_fft: 512
+    hop: 128
+    hidden: 192
+    layers: 2
+  out_dir: models/clearspeech_net
+evaluation:
+  bootstrap_samples: 1000
+  confidence: 0.95
+  normalization:
+    en:
+      remove_punctuation: true
+    ar:
+      remove_diacritics: true
+      remove_tatweel: true
+      normalize_alef: false
+      normalize_alef_maqsura: false
+      normalize_taa_marbuta: false
+      arabic_indic_digits_to_ascii: true
+      remove_punctuation: true
+training_asr:
+  init_checkpoint: models/clearspeech_net/best.pt
+  whisper_model: small
+  feature_layers:
+  - 4
+  - 8
+  - 12
+  asr_weight: 0.1
+  batch_size: 8
+  steps_per_epoch: 250
+  val_samples: 128
+  max_epochs: 15
+  max_minutes: 40
+  lr: 5.0e-05
+  out_dir: models/clearspeech_net_asr
