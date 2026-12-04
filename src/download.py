@@ -1,50 +1,128 @@
-"""Resumable, retrying per-file downloads from the Hugging Face Hub.
+"""Resumable, retrying per-file downloads from the Hugging Face Hub (slow / unstable links).
 
-``huggingface_hub`` keeps partial files (``*.incomplete``) in its cache and resumes them on the
-next call, so a dropped connection costs only a retry, never a restart from zero. Every file is
-pinned to a repository revision so the data cannot change under an experiment.
+Why not just ``hf_hub_download``: on this link it twice froze on a dead connection without ever
+timing out. This module streams the file itself with ``requests``:
+  * HTTP ``Range`` resume from ``<target>.part`` - a dropped connection costs only a retry;
+  * a hard per-read timeout (``read_timeout_s``) - a silent connection is closed and reopened;
+  * exponential-backoff retries; a SHA-256 check when the Hub publishes one (LFS files);
+  * every file pinned to a repository revision; disk space checked before downloading;
+  * gated / missing repositories are NOT retried or worked around: they raise with instructions.
+Files already present in the standard Hugging Face cache are reused without downloading.
 """
 from __future__ import annotations
 
+import hashlib
 import os
 import shutil
 import time
 from pathlib import Path
 
-os.environ.setdefault("HF_HUB_DOWNLOAD_TIMEOUT", "60")  # slow, unstable links: long read timeout
-os.environ.setdefault("HF_HUB_DISABLE_XET", "1")  # plain HTTP: progress lands in *.incomplete and resumes from it
+os.environ.setdefault("HF_HUB_DOWNLOAD_TIMEOUT", "60")
+os.environ.setdefault("HF_HUB_DISABLE_XET", "1")
+
+CACHE = Path("data/cache/hf")
+
+
+class ManualStepRequired(RuntimeError):
+    """A dataset needs a human action (accept terms, log in, provide a token)."""
 
 
 def disk_free_gb(path: str | Path = ".") -> float:
     return shutil.disk_usage(Path(path).resolve().anchor or ".").free / 1e9
 
 
-def hf_file_size(repo: str, filename: str, revision: str, repo_type: str = "dataset") -> int:
+def _token(token):
+    if token not in (None, True):
+        return token or None
+    from huggingface_hub import get_token
+    return get_token()
+
+
+def hf_file_info(repo: str, filename: str, revision: str, repo_type: str = "dataset", token=None) -> dict:
     from huggingface_hub import HfApi
-
-    info = HfApi().get_paths_info(repo, [filename], revision=revision, repo_type=repo_type)
-    return int(info[0].size or 0) if info else 0
-
-
-def hf_download(repo: str, filename: str, revision: str, repo_type: str = "dataset",
-                max_retries: int = 30, min_free_gb: float = 2.0, token: str | bool | None = None) -> Path:
-    """Download one file with resume + exponential-backoff retries. Returns the cached local path."""
-    from huggingface_hub import hf_hub_download
     from huggingface_hub.errors import GatedRepoError, RepositoryNotFoundError
 
-    need = hf_file_size(repo, filename, revision, repo_type) / 1e9
+    try:
+        info = HfApi().get_paths_info(repo, [filename], revision=revision, repo_type=repo_type, token=_token(token))
+    except GatedRepoError as exc:
+        raise ManualStepRequired(f"{repo} is gated: request access on https://huggingface.co/datasets/{repo} "
+                                 f"and log in with `huggingface-cli login` (token with read access).") from exc
+    except RepositoryNotFoundError as exc:
+        raise ManualStepRequired(f"{repo} not found or not visible without login: check the name, request "
+                                 f"access, then `huggingface-cli login`.") from exc
+    if not info:
+        raise FileNotFoundError(f"{filename} not found in {repo}@{revision}")
+    lfs = getattr(info[0], "lfs", None)
+    return {"size": int(info[0].size or 0), "sha256": getattr(lfs, "sha256", None) if lfs else None}
+
+
+def hf_file_size(repo: str, filename: str, revision: str, repo_type: str = "dataset", token=None) -> int:
+    return hf_file_info(repo, filename, revision, repo_type, token)["size"]
+
+
+def _sha256(path: Path) -> str:
+    h = hashlib.sha256()
+    with open(path, "rb") as fh:
+        for block in iter(lambda: fh.read(1 << 22), b""):
+            h.update(block)
+    return h.hexdigest()
+
+
+def hf_download(repo: str, filename: str, revision: str, repo_type: str = "dataset", max_retries: int = 50,
+                min_free_gb: float = 2.0, token=None, read_timeout_s: float = 60.0, log=print) -> Path:
+    """Download one file (resume + retries + per-read timeout). Returns the local path."""
+    import requests
+    from huggingface_hub import hf_hub_url, try_to_load_from_cache
+
+    cached = try_to_load_from_cache(repo, filename, revision=revision, repo_type=repo_type)
+    if isinstance(cached, str) and Path(cached).is_file():
+        return Path(cached)
+    target = CACHE / repo.replace("/", "__") / revision / filename
+    if target.is_file():
+        return target
+    info = hf_file_info(repo, filename, revision, repo_type, token)
+    part = target.with_name(target.name + ".part")
+    have = part.stat().st_size if part.exists() else 0
     free = disk_free_gb()
-    if free - need < min_free_gb:
-        raise RuntimeError(f"Not enough disk for {filename}: need {need:.2f} GB, free {free:.2f} GB")
-    delay = 5.0
-    for attempt in range(1, max_retries + 1):
+    if free - (info["size"] - have) / 1e9 < min_free_gb:
+        raise RuntimeError(f"Not enough disk for {filename}: need {(info['size'] - have) / 1e9:.2f} GB, "
+                           f"free {free:.2f} GB")
+    target.parent.mkdir(parents=True, exist_ok=True)
+    url = hf_hub_url(repo, filename, repo_type=repo_type, revision=revision)
+    tok = _token(token)
+    headers = {"Authorization": f"Bearer {tok}"} if tok else {}
+    delay, attempt = 5.0, 0
+    while True:
+        have = part.stat().st_size if part.exists() else 0
+        if info["size"] and have >= info["size"]:
+            break
+        attempt += 1
         try:
-            return Path(hf_hub_download(repo, filename, repo_type=repo_type, revision=revision, token=token))
-        except (GatedRepoError, RepositoryNotFoundError):
-            raise  # needs a manual step (access request / login): never retried or worked around
-        except Exception as exc:  # network errors: resume on the next attempt
-            print(f"  [{filename}] attempt {attempt}/{max_retries} failed ({type(exc).__name__}: {str(exc)[:120]}); "
-                  f"retrying in {delay:.0f}s", flush=True)
+            h = dict(headers, Range=f"bytes={have}-") if have else headers
+            with requests.get(url, headers=h, stream=True, timeout=(30, read_timeout_s)) as r:
+                if r.status_code in (401, 403):
+                    raise ManualStepRequired(f"HTTP {r.status_code} for {repo}/{filename}: request access on "
+                                             f"https://huggingface.co/datasets/{repo}, then `huggingface-cli login`.")
+                r.raise_for_status()
+                if have and r.status_code != 206:  # server ignored Range: start over
+                    part.unlink()
+                    have = 0
+                with open(part, "ab") as fh:
+                    for chunk in r.iter_content(1 << 20):
+                        fh.write(chunk)
+            delay = 5.0
+        except ManualStepRequired:
+            raise
+        except Exception as exc:  # network trouble: keep the .part and resume
+            if attempt >= max_retries:
+                raise RuntimeError(f"{repo}/{filename}: failed after {attempt} attempts ({exc})") from exc
+            got = part.stat().st_size if part.exists() else 0
+            log(f"  [{filename}] {got / 1e6:.0f}/{info['size'] / 1e6:.0f} MB, attempt {attempt} interrupted "
+                f"({type(exc).__name__}); resuming in {delay:.0f}s")
             time.sleep(delay)
             delay = min(delay * 1.5, 120)
-    raise RuntimeError(f"Download of {repo}/{filename} failed after {max_retries} attempts")
+    if info["sha256"] and _sha256(part) != info["sha256"]:
+        part.unlink()
+        raise RuntimeError(f"{repo}/{filename}: SHA-256 mismatch - partial file removed, run again")
+    part.replace(target)
+    return target
