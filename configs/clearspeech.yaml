@@ -1,0 +1,154 @@
+# ClearSpeech - single experiment configuration (English + Arabic).
+# Everything that affects results lives here; each run copies the resolved config to its output dir.
+
+seed: 0
+
+paths:
+  data_root: data
+  manifests: data/manifests          # speech + noise manifests, audits
+  mixtures: data/mixtures            # generated noisy audio (+ mixture metadata CSVs)
+  enhanced: data/enhanced            # enhanced / resampled audio cache
+  results: results                   # experiment CSVs, summaries, tables, figures
+
+# ----------------------------------------------------------------------------- data
+languages:
+  en:
+    dataset: librispeech
+    whisper_language: en
+    dev_split: dev-clean               # official LibriSpeech partitions
+    test_split: test-clean
+    source_root: data/samples/LibriSpeech
+    # pilot subset: speaker-balanced, seeded
+    pilot_utterances_per_part: 20
+    max_utterances_per_speaker: 2
+  ar:
+    dataset: fleurs                    # 'common_voice' once CV Arabic is available locally (see README)
+    whisper_language: ar
+    dev_split: dev
+    test_split: test
+    source_root: data/samples/fleurs_ar_eg
+    common_voice_root: null            # e.g. data/raw/cv-corpus-27.0-YYYY-MM-DD/ar
+    pilot_utterances_per_part: 20
+    max_utterances_per_speaker: 2
+
+noise:
+  source: musan_hf                     # musan_hf (pinned HF mirror, noise only) | musan_local
+  musan_hf_repo: FluidInference/musan
+  musan_hf_revision: 3edcfdf89b56dbe6a395ff29f9c29489e03d1321
+  musan_local_root: null               # e.g. data/raw/musan (official layout incl. speech/)
+  min_duration_s: 20.0                 # prefer noise files long enough to avoid looping
+  files_per_category_per_part: 6      # dev and test receive disjoint files
+  categories: [background, other_noise] # add 'speech' when musan_local is used
+
+mixing:
+  snrs_db: [20, 10, 0]                 # 'clean' is always included as an extra condition
+  peak_limit: 0.99                     # mixture rescaled (speech+noise jointly) if exceeded
+  snr_tolerance_db: 0.05
+
+# ----------------------------------------------------------------------------- ASR (fixed)
+asr:
+  model_name: small                    # same pretrained checkpoint for every condition
+  device: auto                         # auto | cuda | cpu
+  download_root: null
+  decoding:
+    task: transcribe
+    temperature: 0.0
+    beam_size: 5
+    best_of: null
+    condition_on_previous_text: false
+    fp16: null
+
+# ----------------------------------------------------------------------------- enhancement
+enhancement:
+  methods: [none, spectral_gating, deepfilternet2, resample_control, clearspeech_net, clearspeech_net_asr]
+  enhance_clean: true                  # also run enhancers on clean speech (does enhancement hurt clean?)
+  spectral_gating:
+    tuned_params_file: configs/tuned_spectral_gating.json   # written by tune_spectral_gating.py (dev only)
+    defaults:
+      stationary: false
+      prop_decrease: 1.0
+      n_fft: 512
+      time_constant_s: 2.0
+      freq_mask_smooth_hz: 500
+      time_mask_smooth_ms: 50
+    tuning_grid:                       # evaluated on DEV mixtures only
+      stationary: [false, true]
+      prop_decrease: [0.5, 0.75, 1.0]
+    tuning_snrs_db: [10, 0]
+  deepfilternet2:
+    model: DeepFilterNet2              # official pretrained checkpoint (GitHub release)
+    device: auto
+    atten_lim_db: null                 # null = no attenuation limit
+  resample_control:
+    intermediate_sr: 48000             # 16k -> 48k -> 16k, same resampler as DeepFilterNet2 path
+  clearspeech_net:                     # OUR model (trained by scripts/train_enhancer.py)
+    checkpoint: models/clearspeech_net/best.pt
+    device: auto
+    mask_floor: null                   # null = use dev-tuned value from tuned_params_file, else 0.1
+    tuned_params_file: configs/tuned_clearspeech_net.json
+    tuning_grid: [0.0, 0.05, 0.1, 0.2, 0.3, 0.4, 0.5, 0.6]   # mask floors evaluated on DEV mixtures only
+    tuning_snrs_db: [10, 0]
+
+  clearspeech_net_asr:                 # OUR model v2: fine-tuned with the ASR-aware (Whisper-encoder) loss
+    checkpoint: models/clearspeech_net_asr/best.pt
+    device: auto
+    mask_floor: null
+    tuned_params_file: configs/tuned_clearspeech_net_asr.json
+    tuning_grid: [0.0, 0.05, 0.1, 0.2, 0.3, 0.4, 0.5, 0.6]
+    tuning_snrs_db: [10, 0]
+
+# ----------------------------------------------------------------------------- training (our model)
+training:
+  en_root: data/train/LibriSpeech      # LibriSpeech train-clean-100 subset (speakers disjoint from dev/test)
+  ar_root: data/train/fleurs_ar_eg     # FLEURS ar_eg train pool (sentences disjoint from dev/test)
+  noise_files_per_category: {background: 22, other_noise: 160}
+  noise_min_s: 3.0
+  noise_max_s: 90.0
+  val_fraction: 0.1                    # held out from the TRAINING pool (speakers / sentences / noise files)
+  segment_s: 4.0
+  snr_range_db: [-5, 25]
+  clean_prob: 0.1                      # fraction of samples with no noise (learn to leave clean speech alone)
+  batch_size: 16
+  steps_per_epoch: 250
+  val_samples: 256
+  max_epochs: 40
+  max_minutes: 45
+  lr: 0.001
+  weight_decay: 0.0001
+  grad_clip: 5.0
+  model:
+    n_fft: 512
+    hop: 128
+    hidden: 192
+    layers: 2
+  out_dir: models/clearspeech_net
+
+# ----------------------------------------------------------------------------- evaluation
+evaluation:
+  bootstrap_samples: 1000
+  confidence: 0.95
+  normalization:
+    en:
+      remove_punctuation: true
+    ar:
+      remove_diacritics: true          # harakat, tanwin, shadda, sukun, dagger alef
+      remove_tatweel: true
+      normalize_alef: false            # أ إ آ -> ا   (off: spelling forms are NOT merged silently)
+      normalize_alef_maqsura: false    # ى -> ي
+      normalize_taa_marbuta: false     # ة -> ه
+      arabic_indic_digits_to_ascii: true
+      remove_punctuation: true
+
+# ----------------------------------------------------------------------------- ASR-aware fine-tuning (v2)
+training_asr:                          # overrides 'training' when run with --asr-aware
+  init_checkpoint: models/clearspeech_net/best.pt
+  whisper_model: small                 # frozen encoder used only inside the loss
+  feature_layers: [4, 8, 12]
+  asr_weight: 0.1
+  batch_size: 8
+  steps_per_epoch: 250
+  val_samples: 128
+  max_epochs: 15
+  max_minutes: 40
+  lr: 0.00005                          # fine-tuning rate (3e-4 destabilised the pretrained model, see train_lr3e-4.log)
+  out_dir: models/clearspeech_net_asr

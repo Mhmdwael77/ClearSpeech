@@ -1,0 +1,229 @@
+"""Aggregate per-utterance results into per-language tables, comparisons and figures.
+
+English and Arabic are always summarised separately - word counts are never pooled
+across languages. Corpus metrics come from aggregated edit counts; uncertainty from
+(paired) bootstrap over utterances.
+
+Usage:  python -m src.report --run-name pilot
+"""
+from __future__ import annotations
+
+import argparse
+import json
+import sys
+from pathlib import Path
+
+import numpy as np
+import pandas as pd
+
+from .config import load_config
+from .evaluation import bootstrap_ci, paired_bootstrap, relative_reduction
+
+CONDITION_ORDER = ["clean", "snr20", "snr10", "snr0"]
+METHOD_ORDER = ["none", "spectral_gating", "deepfilternet2", "resample_control", "clearspeech_net",
+                "clearspeech_net_asr"]
+METHOD_LABELS = {"none": "No enhancement", "spectral_gating": "Spectral gating",
+                 "deepfilternet2": "DeepFilterNet2", "resample_control": "Resample-only control",
+                 "clearspeech_net": "ClearSpeechNet (ours)", "clearspeech_net_asr": "ClearSpeechNet-ASR (ours, v2)"}
+# Validated categorical palette (fixed order) + marker as secondary encoding.
+METHOD_STYLE = {"none": ("#2a78d6", "o"), "spectral_gating": ("#eb6834", "s"),
+                "deepfilternet2": ("#1baf7a", "^"), "resample_control": ("#eda100", "D"),
+                "clearspeech_net": ("#e87ba4", "v"), "clearspeech_net_asr": ("#008300", "P")}
+LANG_NAMES = {"en": "English", "ar": "Arabic"}
+
+
+def _ordered(df: pd.DataFrame) -> pd.DataFrame:
+    df = df.copy()
+    df["condition"] = pd.Categorical(df["condition"], [c for c in CONDITION_ORDER if c in set(df.condition)]
+                                     + sorted(set(df.condition) - set(CONDITION_ORDER)), ordered=True)
+    return df
+
+
+def _errors(df: pd.DataFrame) -> pd.Series:
+    return df["substitutions"] + df["deletions"] + df["insertions"]
+
+
+def summarize(df: pd.DataFrame, group_cols: list[str], n_boot: int, conf: float, seed: int) -> pd.DataFrame:
+    """Corpus-level metrics per group (single language only)."""
+    if df["language"].nunique() > 1:
+        raise ValueError("summarize() received multiple languages; English and Arabic must be scored separately")
+    out = []
+    for keys, g in df.groupby(group_cols, observed=True, sort=True):
+        keys = keys if isinstance(keys, tuple) else (keys,)
+        e, n = _errors(g).to_numpy(), g["reference_word_count"].to_numpy()
+        ce, cn = g["char_errors"].to_numpy(), g["reference_char_count"].to_numpy()
+        lo, hi = bootstrap_ci(e, n, n_boot, conf, seed)
+        dur = g["audio_duration_s"].sum()
+        out.append({
+            **dict(zip(group_cols, keys)), "n_utterances": len(g),
+            "wer": e.sum() / n.sum(), "wer_ci_low": lo, "wer_ci_high": hi,
+            "cer": ce.sum() / cn.sum(),
+            "substitutions": int(g.substitutions.sum()), "deletions": int(g.deletions.sum()),
+            "insertions": int(g.insertions.sum()), "reference_words": int(n.sum()),
+            "enhancement_time_s": g.enhancement_time_s.sum(), "asr_time_s": g.asr_time_s.sum(),
+            "processing_time_s": g.processing_time_s.sum(), "audio_duration_s": dur,
+            "enhancement_rtf": g.enhancement_time_s.sum() / dur, "total_rtf": g.processing_time_s.sum() / dur,
+        })
+    return pd.DataFrame(out)
+
+
+def compare_to_noisy(df: pd.DataFrame, n_boot: int, conf: float, seed: int) -> pd.DataFrame:
+    """Each enhancement method vs. un-enhanced audio of the same condition (paired by utterance)."""
+    if df["language"].nunique() > 1:
+        raise ValueError("compare_to_noisy() received multiple languages")
+    rows = []
+    for cond, gc in df.groupby("condition", observed=True):
+        base = gc[gc.method == "none"].set_index("utterance_id")
+        for method, gm in gc[gc.method != "none"].groupby("method"):
+            sysd = gm.set_index("utterance_id")
+            common = base.index.intersection(sysd.index)
+            if len(common) == 0:
+                continue
+            b, s = base.loc[common], sysd.loc[common]
+            pc = paired_bootstrap(_errors(b), _errors(s), b["reference_word_count"], n_boot, conf, seed)
+            rows.append({"condition": cond, "method": method, "n_utterances": len(common), **pc.as_dict(),
+                         "added_enhancement_time_s": s.enhancement_time_s.sum(),
+                         "enhancement_rtf": s.enhancement_time_s.sum() / s.audio_duration_s.sum()})
+    return pd.DataFrame(rows)
+
+
+def target_check(comp: pd.DataFrame) -> pd.DataFrame:
+    """Proposal target: >= 10% relative WER reduction averaged over 10 dB and 0 dB."""
+    rows = []
+    for method, g in comp.groupby("method"):
+        sub = g[g.condition.astype(str).isin(["snr10", "snr0"])]
+        if len(sub) < 2:
+            continue
+        avg = float(sub.relative_wer_reduction.mean())
+        rows.append({"method": method, "rel_wer_reduction_snr10": float(sub[sub.condition == "snr10"].relative_wer_reduction.iloc[0]),
+                     "rel_wer_reduction_snr0": float(sub[sub.condition == "snr0"].relative_wer_reduction.iloc[0]),
+                     "average": avg, "meets_10pct_target": avg >= 0.10})
+    return pd.DataFrame(rows)
+
+
+def plot_wer_vs_snr(summary: pd.DataFrame, title: str, path: Path) -> None:
+    import matplotlib
+
+    matplotlib.use("Agg")
+    import matplotlib.pyplot as plt
+
+    conds = [c for c in CONDITION_ORDER if c in set(summary.condition.astype(str))]
+    x = np.arange(len(conds))
+    fig, ax = plt.subplots(figsize=(7, 4.2), dpi=150)
+    fig.patch.set_facecolor("#fcfcfb")
+    ax.set_facecolor("#fcfcfb")
+    for i, method in enumerate([m for m in METHOD_ORDER if m in set(summary.method)]):
+        s = summary[summary.method == method].set_index(summary[summary.method == method].condition.astype(str))
+        s = s.reindex(conds)
+        color, marker = METHOD_STYLE[method]
+        y = s.wer.to_numpy() * 100
+        err = np.vstack([y - s.wer_ci_low.to_numpy() * 100, s.wer_ci_high.to_numpy() * 100 - y])
+        xo = x + (i - 2.5) * 0.045  # slight dodge so CI bars do not overlap
+        ax.errorbar(xo, y, yerr=err, color=color, marker=marker, markersize=6, linewidth=2, capsize=3,
+                    elinewidth=1, label=METHOD_LABELS[method], markeredgecolor="#fcfcfb", markeredgewidth=1)
+    ax.set_xticks(x, ["Clean" if c == "clean" else c.replace("snr", "") + " dB" for c in conds])
+    ax.set_ylabel("Corpus WER (%)", color="#52514e")
+    ax.set_xlabel("Condition (SNR)", color="#52514e")
+    ax.set_title(title, loc="left", fontsize=11, color="#0b0b0b")
+    ax.set_ylim(bottom=0)
+    ax.grid(axis="y", color="#e4e3df", linewidth=0.8)
+    for side in ("top", "right"):
+        ax.spines[side].set_visible(False)
+    for side in ("left", "bottom"):
+        ax.spines[side].set_color("#c3c2b7")
+    ax.tick_params(colors="#52514e")
+    ax.legend(frameon=False, fontsize=8, loc="upper left")
+    fig.text(0.01, 0.01, "Error bars: 95% bootstrap CI over utterances", fontsize=7, color="#52514e")
+    fig.tight_layout(rect=(0, 0.03, 1, 1))
+    path.parent.mkdir(parents=True, exist_ok=True)
+    fig.savefig(path)
+    plt.close(fig)
+
+
+def _md_table(df: pd.DataFrame, cols: list[str], pct: set[str]) -> str:
+    lines = ["| " + " | ".join(cols) + " |", "|" + "---|" * len(cols)]
+    for _, r in df[cols].iterrows():
+        cells = []
+        for c in cols:
+            v = r[c]
+            if c in pct and pd.notna(v):
+                cells.append(f"{v * 100:.2f}%")
+            elif isinstance(v, float):
+                cells.append(f"{v:.3f}")
+            else:
+                cells.append(str(METHOD_LABELS.get(v, v)))
+        lines.append("| " + " | ".join(cells) + " |")
+    return "\n".join(lines)
+
+
+def build_report(run_dir: Path, cfg: dict) -> Path:
+    ev = cfg["evaluation"]
+    n_boot, conf, seed = ev["bootstrap_samples"], ev["confidence"], cfg["seed"]
+    out = run_dir / "report"
+    out.mkdir(exist_ok=True)
+    md = [f"# ClearSpeech results - run `{run_dir.name}`", "",
+          "English and Arabic are reported separately (no pooled word counts). WER/CER are corpus-level "
+          "(aggregated edit counts). CIs: 95% bootstrap over utterances; comparisons use a paired bootstrap "
+          f"with {n_boot} resamples. Relative WER reduction > 0 means the method helps; < 0 means it hurts.", ""]
+    files = sorted(run_dir.glob("per_utterance_*_*.csv"))
+    if not files:
+        raise FileNotFoundError(f"No per_utterance_*.csv in {run_dir}")
+    for f in files:
+        df = pd.read_csv(f, keep_default_na=False, na_values=[""])
+        df = df[df.status == "ok"]
+        if df.empty:
+            continue
+        language, part = df.language.iloc[0], df.part.iloc[0]
+        tag = f"{language}_{part}"
+        df = _ordered(df)
+        summ = summarize(df, ["condition", "method"], n_boot, conf, seed)
+        by_noise = summarize(df[df.noise_category != "none"], ["condition", "noise_category", "method"], n_boot, conf, seed)
+        comp = compare_to_noisy(df, n_boot, conf, seed)
+        tgt = target_check(comp)
+        summ.to_csv(out / f"{tag}_summary.csv", index=False)
+        by_noise.to_csv(out / f"{tag}_by_noise_category.csv", index=False)
+        comp.to_csv(out / f"{tag}_vs_unenhanced.csv", index=False)
+        tgt.to_csv(out / f"{tag}_target_check.csv", index=False)
+        fig = out / "figures" / f"wer_vs_snr_{tag}.png"
+        plot_wer_vs_snr(summ, f"{LANG_NAMES.get(language, language)} ({df.dataset.iloc[0]}, {part}): WER vs SNR", fig)
+
+        md += [f"## {LANG_NAMES.get(language, language)} - {part} ({df.dataset.iloc[0]}, "
+               f"{df.utterance_id.nunique()} utterances)", "", f"![WER vs SNR](figures/{fig.name})", "",
+               "### Corpus WER / CER", "",
+               _md_table(summ, ["condition", "method", "n_utterances", "wer", "wer_ci_low", "wer_ci_high", "cer",
+                                "substitutions", "deletions", "insertions", "reference_words", "enhancement_rtf",
+                                "total_rtf"], {"wer", "wer_ci_low", "wer_ci_high", "cer"}), "",
+               "### Enhancement vs. un-enhanced input (paired bootstrap)", "",
+               _md_table(comp, ["condition", "method", "baseline_wer", "system_wer", "relative_wer_reduction",
+                                "relative_wer_reduction_ci_low", "relative_wer_reduction_ci_high",
+                                "p_system_not_better"],
+                         {"baseline_wer", "system_wer", "relative_wer_reduction", "relative_wer_reduction_ci_low",
+                          "relative_wer_reduction_ci_high"}), ""]
+        if not tgt.empty:
+            md += ["### Proposal target (>= 10% relative WER reduction, mean of 10 dB and 0 dB)", "",
+                   _md_table(tgt, ["method", "rel_wer_reduction_snr10", "rel_wer_reduction_snr0", "average",
+                                   "meets_10pct_target"],
+                             {"rel_wer_reduction_snr10", "rel_wer_reduction_snr0", "average"}), ""]
+            if part != "test":
+                md += ["_Target is defined on the held-out test set; this is a development-set check._", ""]
+        md += ["### By noise category", "",
+               _md_table(by_noise, ["condition", "noise_category", "method", "n_utterances", "wer", "cer"],
+                         {"wer", "cer"}), ""]
+    report = out / "report.md"
+    report.write_text("\n".join(md), encoding="utf-8")
+    return report
+
+
+def main(argv=None) -> int:
+    p = argparse.ArgumentParser(description=__doc__)
+    p.add_argument("--config", default="configs/clearspeech.yaml")
+    p.add_argument("--run-name", required=True)
+    a = p.parse_args(argv)
+    cfg = load_config(a.config)
+    run_dir = Path(cfg["paths"]["results"]) / "experiments" / a.run_name
+    print(f"Report written to {build_report(run_dir, cfg)}")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

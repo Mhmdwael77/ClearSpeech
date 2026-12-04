@@ -1,0 +1,18 @@
+{
+  "best_val_loss": 0.0187801462598145,
+  "epochs_run": 40,
+  "parameters": 1349762,
+  "device": "cuda",
+  "final": {
+    "epoch": 40,
+    "train_loss": 0.019508225183933973,
+    "val_loss": 0.018785391468554735,
+    "val_si_sdr_in_db": 10.533011436462402,
+    "val_si_sdr_out_db": 15.671164512634277,
+    "val_si_sdr_improvement_db": 5.138152599334717,
+    "lr": 4.0273395147616635e-09,
+    "epoch_s": 22.232528686523438,
+    "elapsed_min": 14.804623425006866
+  },
+  "best_epoch": 36
+}

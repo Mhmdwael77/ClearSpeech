@@ -1,0 +1,10 @@
+Loading training pools into memory ...
+Train utterances: {'en': 506, 'ar': 142}, val utterances: {'en': 59, 'ar': 15}, noise files: 162 train / 17 val
+ASR-aware fine-tuning from models/clearspeech_net/best.pt (epoch 36), Whisper-small encoder layers [4, 8, 12] (frozen), weight 0.1
+ClearSpeechNet parameters: 1,349,762 on cuda
+C:\Users\moham\OneDrive\Desktop\Speech_project\src\training.py:192: UserWarning: Detected call of `lr_scheduler.step()` before `optimizer.step()`. In PyTorch 1.1.0 and later, you should call them in the opposite order: `optimizer.step()` before `lr_scheduler.step()`.  Failure to do this will result in PyTorch skipping the first value of the learning rate schedule. See more details at https://pytorch.org/docs/stable/optim.html#how-to-adjust-learning-rate
+  sched.step()
+epoch   1  train 0.0781  val 0.0244  asr 0.5510  SI-SDR 10.64 -> 11.70 dB (+1.07)  50s  * best
+epoch   2  train 0.0799  val 0.0214  asr 0.4865  SI-SDR 10.64 -> 13.07 dB (+2.44)  67s  * best
+epoch   3  train 0.0832  val 0.0249  asr 0.5492  SI-SDR 10.64 -> 12.63 dB (+2.00)  54s
+epoch   4  train 0.0809  val 0.0239  asr 0.5384  SI-SDR 10.64 -> 12.51 dB (+1.88)  55s

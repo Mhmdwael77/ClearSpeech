@@ -1,0 +1,181 @@
+<!doctype html>
+<html lang="en" dir="ltr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>ClearSpeech</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%232a78d6'/%3E%3Cpath d='M7 16h2M11 11v10M15 8v16M19 12v8M23 14v4' stroke='white' stroke-width='2.2' stroke-linecap='round'/%3E%3C/svg%3E">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<header class="topbar">
+  <div class="topbar-inner">
+    <div class="brand">
+      <svg class="brand-mark" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="8" fill="var(--accent)"/><path d="M7 16h2M11 11v10M15 8v16M19 12v8M23 14v4" stroke="#fff" stroke-width="2.2" stroke-linecap="round"/></svg>
+      <div><span class="brand-name">ClearSpeech</span><span class="brand-sub" data-i18n="tagline"></span></div>
+    </div>
+    <nav class="tabs" role="tablist" aria-label="Sections">
+      <button class="tab" role="tab" id="tab-try" aria-controls="page-try" data-page="try" data-i18n="nav_try"></button>
+      <button class="tab" role="tab" id="tab-results" aria-controls="page-results" data-page="results" data-i18n="nav_results"></button>
+      <button class="tab" role="tab" id="tab-how" aria-controls="page-how" data-page="how" data-i18n="nav_how"></button>
+    </nav>
+    <div class="tools">
+      <button class="icon-btn" id="ui-lang" type="button" aria-label="Switch interface language">ع</button>
+      <button class="icon-btn" id="theme" type="button" aria-label="Toggle dark mode">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>
+      </button>
+    </div>
+  </div>
+</header>
+
+<main>
+  <!-- ======================================================= TRY IT -->
+  <section id="page-try" role="tabpanel" aria-labelledby="tab-try" hidden>
+    <div class="page-head">
+      <div class="eyebrow" data-i18n="try_eyebrow"></div>
+      <h1 data-i18n="try_title"></h1>
+      <p data-i18n="try_lead"></p>
+    </div>
+    <div class="grid-try">
+      <form class="card" id="try-form" novalidate>
+        <div class="field">
+          <span class="label" data-i18n="audio"></span>
+          <label class="dropzone" id="dropzone" for="file-input">
+            <strong data-i18n="drop_title"></strong>
+            <span data-i18n="drop_hint"></span>
+          </label>
+          <input type="file" id="file-input" accept="audio/*,.wav,.flac,.mp3,.ogg,.webm,.m4a" class="sr-only">
+          <div class="file-row">
+            <button type="button" class="btn btn-rec" id="rec-btn"><span class="dot-rec"></span><span data-i18n="record"></span></button>
+            <span class="file-name" id="file-name" data-i18n="no_file"></span>
+          </div>
+          <audio id="preview" controls hidden></audio>
+        </div>
+
+        <div class="field">
+          <span class="label" data-i18n="spoken_language"></span>
+          <div class="segmented" id="lang-seg" role="group">
+            <button type="button" data-value="en" aria-pressed="true">English</button>
+            <button type="button" data-value="ar" aria-pressed="false">العربية</button>
+          </div>
+        </div>
+
+        <div class="field">
+          <span class="label" data-i18n="enhancement"></span>
+          <label class="check"><input type="checkbox" id="use-sg" checked><span><b data-i18n="m_spectral_gating"></b><small data-i18n="sg_desc"></small></span></label>
+          <label class="check"><input type="checkbox" id="use-df" checked><span><b>DeepFilterNet2</b><small data-i18n="df_desc"></small></span></label>
+          <label class="check" id="cs-asr-check"><input type="checkbox" id="use-cs-asr"><span><b data-i18n="m_clearspeech_net_asr"></b><small id="cs-asr-desc" data-i18n="cs_asr_desc"></small></span></label>
+          <label class="check" id="cs-check"><input type="checkbox" id="use-cs"><span><b data-i18n="m_clearspeech_net"></b><small id="cs-desc" data-i18n="cs_desc"></small></span></label>
+        </div>
+
+        <div class="field">
+          <label class="label" for="reference" data-i18n="reference"></label>
+          <textarea id="reference" rows="3" dir="auto"></textarea>
+          <span class="hint" data-i18n="reference_hint"></span>
+        </div>
+
+        <button class="btn btn-primary" id="run-btn" type="submit" data-i18n="run"></button>
+        <div class="status" id="try-status" role="status" aria-live="polite"></div>
+      </form>
+
+      <div class="stack" id="try-output">
+        <div class="empty" id="try-empty">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M3 12h2M7 8v8M11 5v14M15 9v6M19 11v2"/></svg>
+          <div data-i18n="empty_try"></div>
+        </div>
+        <div id="try-results" hidden>
+          <div class="note warn" id="lang-warn" role="alert" hidden></div>
+          <div class="note" id="ref-note"></div>
+          <div class="legend-inline" id="align-legend" hidden>
+            <span><del>word</del> <span data-i18n="lg_del"></span></span>
+            <span><ins>word</ins> <span data-i18n="lg_ins"></span></span>
+            <span><del>a</del><ins>b</ins> <span data-i18n="lg_sub"></span></span>
+          </div>
+          <div class="versions" id="versions" style="margin-top:12px"></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ======================================================= RESULTS -->
+  <section id="page-results" role="tabpanel" aria-labelledby="tab-results" hidden>
+    <div class="page-head">
+      <div class="eyebrow" data-i18n="res_eyebrow"></div>
+      <h1 data-i18n="res_title"></h1>
+      <p data-i18n="res_lead"></p>
+    </div>
+    <div class="filters">
+      <div class="field"><label class="label" for="run-select" data-i18n="run_label"></label><select id="run-select"></select></div>
+      <div class="field"><span class="label" data-i18n="language"></span>
+        <div class="segmented" id="res-lang" role="group">
+          <button type="button" data-value="en" aria-pressed="true">English</button>
+          <button type="button" data-value="ar" aria-pressed="false">العربية</button>
+        </div></div>
+      <div class="field"><span class="label" data-i18n="part"></span>
+        <div class="segmented" id="res-part" role="group">
+          <button type="button" data-value="test" aria-pressed="true" data-i18n="test"></button>
+          <button type="button" data-value="dev" aria-pressed="false" data-i18n="dev"></button>
+        </div></div>
+    </div>
+    <div class="status" id="res-status" role="status" aria-live="polite"></div>
+    <div id="res-body">
+      <div class="kpis" id="kpis"></div>
+      <div class="card" style="margin-bottom:16px">
+        <div class="card-head">
+          <div><h2 data-i18n="chart_title"></h2><p class="sub" id="chart-sub"></p></div>
+          <button class="link-btn" id="chart-table-toggle" type="button" data-i18n="show_table"></button>
+        </div>
+        <div class="chart-legend" id="chart-legend"></div>
+        <div class="chart-wrap" id="chart"></div>
+        <div class="table-wrap" id="chart-table" hidden></div>
+      </div>
+      <div class="grid-2" style="margin-bottom:16px">
+        <div class="card">
+          <h2 data-i18n="cmp_title"></h2>
+          <p class="sub" data-i18n="cmp_sub"></p>
+          <div class="table-wrap" id="cmp-table"></div>
+        </div>
+        <div class="card">
+          <h2 data-i18n="target_title"></h2>
+          <p class="sub" data-i18n="target_sub"></p>
+          <div class="table-wrap" id="target-table"></div>
+        </div>
+      </div>
+      <div class="card" style="margin-bottom:16px">
+        <h2 data-i18n="noise_title"></h2>
+        <p class="sub" data-i18n="noise_sub"></p>
+        <div class="table-wrap" id="noise-table"></div>
+      </div>
+      <div class="card">
+        <div class="card-head">
+          <div><h2 data-i18n="ex_title"></h2><p class="sub" data-i18n="ex_sub"></p></div>
+          <div class="segmented" id="ex-cond" role="group"></div>
+        </div>
+        <div class="examples" id="examples"></div>
+        <button class="link-btn" id="ex-more" type="button" hidden></button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ======================================================= HOW IT WORKS -->
+  <section id="page-how" role="tabpanel" aria-labelledby="tab-how" hidden>
+    <div class="page-head">
+      <div class="eyebrow" data-i18n="how_eyebrow"></div>
+      <h1 data-i18n="how_title"></h1>
+      <p data-i18n="how_lead"></p>
+    </div>
+    <div class="flow" id="flow"></div>
+    <div class="card" style="margin-top:8px">
+      <h2 data-i18n="rules_title"></h2>
+      <p class="sub" data-i18n="rules_sub"></p>
+      <div class="rules" id="rules"></div>
+    </div>
+  </section>
+</main>
+<footer data-i18n="footer"></footer>
+<script src="app.js"></script>
+</body>
+</html>

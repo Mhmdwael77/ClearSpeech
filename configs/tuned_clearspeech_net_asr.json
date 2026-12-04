@@ -1,0 +1,140 @@
+{
+  "languages": {
+    "en": {
+      "tuned_on_part": "dev",
+      "objective": "corpus WER over ['snr10', 'snr0']",
+      "best_params": {
+        "mask_floor": 0.4
+      },
+      "best_dev_wer": 0.0825515947467167,
+      "trials": [
+        {
+          "params": {
+            "mask_floor": 0.0
+          },
+          "dev_wer": 0.1378986866791745,
+          "n_rows": 40
+        },
+        {
+          "params": {
+            "mask_floor": 0.05
+          },
+          "dev_wer": 0.13883677298311445,
+          "n_rows": 40
+        },
+        {
+          "params": {
+            "mask_floor": 0.1
+          },
+          "dev_wer": 0.12382739212007504,
+          "n_rows": 40
+        },
+        {
+          "params": {
+            "mask_floor": 0.2
+          },
+          "dev_wer": 0.0975609756097561,
+          "n_rows": 40
+        },
+        {
+          "params": {
+            "mask_floor": 0.3
+          },
+          "dev_wer": 0.09849906191369606,
+          "n_rows": 40
+        },
+        {
+          "params": {
+            "mask_floor": 0.4
+          },
+          "dev_wer": 0.0825515947467167,
+          "n_rows": 40
+        },
+        {
+          "params": {
+            "mask_floor": 0.5
+          },
+          "dev_wer": 0.09099437148217636,
+          "n_rows": 40
+        },
+        {
+          "params": {
+            "mask_floor": 0.6
+          },
+          "dev_wer": 0.08442776735459662,
+          "n_rows": 40
+        }
+      ],
+      "checkpoint": "models/clearspeech_net_asr/best.pt",
+      "timestamp": "2026-12-04T18:50:56"
+    },
+    "ar": {
+      "tuned_on_part": "dev",
+      "objective": "corpus WER over ['snr10', 'snr0']",
+      "best_params": {
+        "mask_floor": 0.6
+      },
+      "best_dev_wer": 0.4006024096385542,
+      "trials": [
+        {
+          "params": {
+            "mask_floor": 0.0
+          },
+          "dev_wer": 0.5707831325301205,
+          "n_rows": 40
+        },
+        {
+          "params": {
+            "mask_floor": 0.05
+          },
+          "dev_wer": 0.5557228915662651,
+          "n_rows": 40
+        },
+        {
+          "params": {
+            "mask_floor": 0.1
+          },
+          "dev_wer": 0.4608433734939759,
+          "n_rows": 40
+        },
+        {
+          "params": {
+            "mask_floor": 0.2
+          },
+          "dev_wer": 0.6009036144578314,
+          "n_rows": 40
+        },
+        {
+          "params": {
+            "mask_floor": 0.3
+          },
+          "dev_wer": 0.5195783132530121,
+          "n_rows": 40
+        },
+        {
+          "params": {
+            "mask_floor": 0.4
+          },
+          "dev_wer": 0.5105421686746988,
+          "n_rows": 40
+        },
+        {
+          "params": {
+            "mask_floor": 0.5
+          },
+          "dev_wer": 0.5075301204819277,
+          "n_rows": 40
+        },
+        {
+          "params": {
+            "mask_floor": 0.6
+          },
+          "dev_wer": 0.4006024096385542,
+          "n_rows": 40
+        }
+      ],
+      "checkpoint": "models/clearspeech_net_asr/best.pt",
+      "timestamp": "2026-12-04T19:04:12"
+    }
+  }
+}

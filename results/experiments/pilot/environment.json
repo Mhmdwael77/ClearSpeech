@@ -1,0 +1,31 @@
+{
+  "timestamp": "2026-12-04T19:04:24",
+  "python": "3.11.0",
+  "platform": "Windows-10-10.0.26200-SP0",
+  "torch": "2.14.0+cu126",
+  "cuda_available": true,
+  "gpu": "NVIDIA GeForce RTX 3050 Ti Laptop GPU",
+  "whisper": "20250625",
+  "librosa": "0.11.0",
+  "noisereduce": "3.0.3",
+  "asr": {
+    "model_name": "small",
+    "checkpoint": "small",
+    "checkpoint_url": "https://openaipublic.azureedge.net/main/whisper/models/9ecf779972d90ba49c06d968637d720dd632c55bbf19d441fb42bf17a411e794/small.pt",
+    "checkpoint_sha256": "9ecf779972d90ba49c06d968637d720dd632c55bbf19d441fb42bf17a411e794",
+    "device": "cuda",
+    "gpu_name": "NVIDIA GeForce RTX 3050 Ti Laptop GPU",
+    "fp16": true,
+    "decoding": {
+      "language": "en",
+      "task": "transcribe",
+      "temperature": 0.0,
+      "beam_size": 5,
+      "best_of": null,
+      "condition_on_previous_text": false,
+      "fp16": null
+    },
+    "whisper_version": "20250625",
+    "torch_version": "2.14.0+cu126"
+  }
+}

@@ -1,0 +1,22 @@
+Loading training pools into memory ...
+Train utterances: {'en': 506, 'ar': 142}, val utterances: {'en': 59, 'ar': 15}, noise files: 162 train / 17 val
+ASR-aware fine-tuning from models/clearspeech_net/best.pt (epoch 36), Whisper-small encoder layers [4, 8, 12] (frozen), weight 0.1
+ClearSpeechNet parameters: 1,349,762 on cuda
+C:\Users\moham\OneDrive\Desktop\Speech_project\src\training.py:192: UserWarning: Detected call of `lr_scheduler.step()` before `optimizer.step()`. In PyTorch 1.1.0 and later, you should call them in the opposite order: `optimizer.step()` before `lr_scheduler.step()`.  Failure to do this will result in PyTorch skipping the first value of the learning rate schedule. See more details at https://pytorch.org/docs/stable/optim.html#how-to-adjust-learning-rate
+  sched.step()
+epoch   1  train 0.0753  val 0.0195  asr 0.4505  SI-SDR 10.64 -> 15.14 dB (+4.50)  54s  * best
+epoch   2  train 0.0723  val 0.0195  asr 0.4432  SI-SDR 10.64 -> 15.48 dB (+4.85)  55s  * best
+epoch   3  train 0.0726  val 0.0194  asr 0.4381  SI-SDR 10.64 -> 15.17 dB (+4.53)  55s  * best
+epoch   4  train 0.0734  val 0.0201  asr 0.4770  SI-SDR 10.64 -> 14.73 dB (+4.09)  55s
+epoch   5  train 0.0752  val 0.0200  asr 0.4441  SI-SDR 10.64 -> 15.01 dB (+4.38)  55s
+epoch   6  train 0.0734  val 0.0201  asr 0.4460  SI-SDR 10.64 -> 15.08 dB (+4.44)  55s
+epoch   7  train 0.0728  val 0.0201  asr 0.4439  SI-SDR 10.64 -> 15.00 dB (+4.37)  56s
+epoch   8  train 0.0750  val 0.0200  asr 0.4535  SI-SDR 10.64 -> 14.98 dB (+4.34)  55s
+epoch   9  train 0.0717  val 0.0201  asr 0.4473  SI-SDR 10.64 -> 14.89 dB (+4.26)  55s
+epoch  10  train 0.0738  val 0.0201  asr 0.4408  SI-SDR 10.64 -> 15.05 dB (+4.41)  55s
+epoch  11  train 0.0726  val 0.0200  asr 0.4270  SI-SDR 10.64 -> 15.00 dB (+4.37)  55s  * best
+epoch  12  train 0.0739  val 0.0199  asr 0.4163  SI-SDR 10.64 -> 15.02 dB (+4.39)  55s  * best
+epoch  13  train 0.0725  val 0.0199  asr 0.4261  SI-SDR 10.64 -> 15.02 dB (+4.39)  55s
+epoch  14  train 0.0732  val 0.0199  asr 0.4258  SI-SDR 10.64 -> 15.03 dB (+4.39)  55s
+epoch  15  train 0.0744  val 0.0199  asr 0.4259  SI-SDR 10.64 -> 15.03 dB (+4.39)  55s
+Best checkpoint: models\clearspeech_net_asr\best.pt

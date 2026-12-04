@@ -1,0 +1,44 @@
+Loading training pools into memory ...
+Train utterances: {'en': 506, 'ar': 142}, val utterances: {'en': 59, 'ar': 15}, noise files: 162 train / 17 val
+ClearSpeechNet parameters: 1,349,762 on cuda
+epoch   1  train 0.0378  val 0.0306  SI-SDR 10.53 -> 11.22 dB (+0.68)  21s  * best
+epoch   2  train 0.0292  val 0.0271  SI-SDR 10.53 -> 10.96 dB (+0.43)  21s  * best
+epoch   3  train 0.0264  val 0.0241  SI-SDR 10.53 -> 11.12 dB (+0.59)  22s  * best
+epoch   4  train 0.0246  val 0.0224  SI-SDR 10.53 -> 12.34 dB (+1.81)  23s  * best
+epoch   5  train 0.0236  val 0.0223  SI-SDR 10.53 -> 12.64 dB (+2.10)  22s  * best
+epoch   6  train 0.0230  val 0.0221  SI-SDR 10.53 -> 13.04 dB (+2.51)  22s  * best
+epoch   7  train 0.0222  val 0.0216  SI-SDR 10.53 -> 13.37 dB (+2.83)  22s  * best
+epoch   8  train 0.0226  val 0.0216  SI-SDR 10.53 -> 12.92 dB (+2.38)  22s  * best
+epoch   9  train 0.0223  val 0.0210  SI-SDR 10.53 -> 13.34 dB (+2.81)  22s  * best
+epoch  10  train 0.0215  val 0.0209  SI-SDR 10.53 -> 13.10 dB (+2.57)  22s  * best
+epoch  11  train 0.0214  val 0.0203  SI-SDR 10.53 -> 14.14 dB (+3.61)  22s  * best
+epoch  12  train 0.0208  val 0.0207  SI-SDR 10.53 -> 13.63 dB (+3.10)  22s
+epoch  13  train 0.0211  val 0.0209  SI-SDR 10.53 -> 14.14 dB (+3.61)  22s
+epoch  14  train 0.0206  val 0.0198  SI-SDR 10.53 -> 14.35 dB (+3.82)  22s  * best
+epoch  15  train 0.0208  val 0.0202  SI-SDR 10.53 -> 14.55 dB (+4.02)  22s
+epoch  16  train 0.0207  val 0.0200  SI-SDR 10.53 -> 14.08 dB (+3.55)  23s
+epoch  17  train 0.0204  val 0.0197  SI-SDR 10.53 -> 14.73 dB (+4.20)  23s  * best
+epoch  18  train 0.0205  val 0.0198  SI-SDR 10.53 -> 14.93 dB (+4.40)  22s
+epoch  19  train 0.0204  val 0.0202  SI-SDR 10.53 -> 15.18 dB (+4.65)  22s
+epoch  20  train 0.0202  val 0.0196  SI-SDR 10.53 -> 14.83 dB (+4.30)  22s  * best
+epoch  21  train 0.0195  val 0.0197  SI-SDR 10.53 -> 14.93 dB (+4.39)  22s
+epoch  22  train 0.0207  val 0.0192  SI-SDR 10.53 -> 15.20 dB (+4.67)  22s  * best
+epoch  23  train 0.0198  val 0.0191  SI-SDR 10.53 -> 15.32 dB (+4.78)  22s  * best
+epoch  24  train 0.0198  val 0.0193  SI-SDR 10.53 -> 14.39 dB (+3.85)  22s
+epoch  25  train 0.0200  val 0.0191  SI-SDR 10.53 -> 15.51 dB (+4.98)  22s  * best
+epoch  26  train 0.0198  val 0.0191  SI-SDR 10.53 -> 15.23 dB (+4.70)  22s  * best
+epoch  27  train 0.0195  val 0.0192  SI-SDR 10.53 -> 15.56 dB (+5.02)  22s
+epoch  28  train 0.0193  val 0.0191  SI-SDR 10.53 -> 15.64 dB (+5.11)  22s
+epoch  29  train 0.0194  val 0.0191  SI-SDR 10.53 -> 15.44 dB (+4.91)  22s  * best
+epoch  30  train 0.0196  val 0.0189  SI-SDR 10.53 -> 15.58 dB (+5.05)  22s  * best
+epoch  31  train 0.0195  val 0.0189  SI-SDR 10.53 -> 15.49 dB (+4.96)  22s
+epoch  32  train 0.0193  val 0.0188  SI-SDR 10.53 -> 15.49 dB (+4.96)  22s  * best
+epoch  33  train 0.0195  val 0.0188  SI-SDR 10.53 -> 15.56 dB (+5.03)  22s
+epoch  34  train 0.0187  val 0.0189  SI-SDR 10.53 -> 15.57 dB (+5.04)  22s
+epoch  35  train 0.0196  val 0.0189  SI-SDR 10.53 -> 15.59 dB (+5.06)  22s
+epoch  36  train 0.0190  val 0.0188  SI-SDR 10.53 -> 15.59 dB (+5.06)  22s  * best
+epoch  37  train 0.0191  val 0.0188  SI-SDR 10.53 -> 15.64 dB (+5.11)  22s
+epoch  38  train 0.0190  val 0.0188  SI-SDR 10.53 -> 15.69 dB (+5.16)  22s
+epoch  39  train 0.0191  val 0.0188  SI-SDR 10.53 -> 15.67 dB (+5.14)  22s
+epoch  40  train 0.0195  val 0.0188  SI-SDR 10.53 -> 15.67 dB (+5.14)  22s
+Best checkpoint: models\clearspeech_net\best.pt

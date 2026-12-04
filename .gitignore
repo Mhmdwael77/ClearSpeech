@@ -1,0 +1,8 @@
+# environment
+.venv/
+__pycache__/
+*.pyc
+.ipynb_checkpoints/
+# large / regenerable artefacts (rebuilt by the scripts; see README "Reproduce")
+data/
+models/**/*.pt

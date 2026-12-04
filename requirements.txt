@@ -1,0 +1,38 @@
+# ClearSpeech - tested versions (Python 3.11, Windows 11, CUDA 12.6).
+#
+# torch: install the build matching your GPU FIRST, e.g.
+#   pip install torch --index-url https://download.pytorch.org/whl/cu126
+# torchaudio is NOT required (DeepFilterNet's torchaudio-based I/O module is bypassed,
+# see src/enhancement/deepfilternet.py).
+torch>=2.1
+openai-whisper==20250625
+numpy>=1.24,<2.0
+librosa==0.11.0
+soxr>=0.3
+soundfile>=0.12
+jiwer==4.0.0
+pandas>=2.0
+tqdm>=4.65
+PyYAML>=6.0
+matplotlib>=3.7
+scipy>=1.10
+huggingface-hub>=0.20
+requests>=2.31
+
+# Speech enhancement
+noisereduce==3.0.3
+# deepfilternet pins packaging<24 and pulls torchaudio; install it WITHOUT deps:
+#   pip install --no-deps deepfilternet==0.5.6 deepfilterlib==0.5.6
+loguru>=0.7
+appdirs>=1.4
+
+# Demo / web app
+gradio>=5.0
+fastapi>=0.110
+uvicorn>=0.27
+python-multipart>=0.0.9
+httpx>=0.27     # FastAPI TestClient in tests
+
+# Tests
+pytest>=7.4
+coverage>=7.6   # numba (whisper dependency) needs coverage.types.Tracer when coverage is installed
