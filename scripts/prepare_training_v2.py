@@ -275,11 +275,98 @@ def masc(target_h: float, val_h: float, per_video: int) -> None:
         "clips": out_rows}, ensure_ascii=False), encoding="utf-8")
 
 
+# ----------------------------------------------------------------------------- manifests + audit
+def manifests() -> dict:
+    """Write data/manifests/v2/train_speech_{train,val}.csv, noise_train.csv and train_audit.json."""
+    from src.config import load_config, noise_manifest_path
+    from src.dataset import Utterance, read_fleurs_tsv, write_manifest
+    from src.noise import NoiseFile, read_noise_manifest, write_noise_manifest
+    from src.text_normalization import ArabicNormalizer
+
+    cfg = load_config()
+    mdir = Path(cfg["paths"]["manifests"])
+    ls = json.loads((OUT / "librispeech" / "DONE.json").read_text(encoding="utf-8"))
+    ms = json.loads((OUT / "masc" / "DONE.json").read_text(encoding="utf-8"))
+    wh = json.loads((OUT / "wham" / "DONE.json").read_text(encoding="utf-8"))
+    audit: dict = {"sources": {"librispeech": ls["source"], "masc": ms["source"], "wham": wh["source"]}}
+
+    # English: speakers vs. every speaker of the official dev/test partitions we hold
+    eval_spk = set()
+    for root in (Path(cfg["languages"]["en"]["source_root"]), Path("data/samples/LibriSpeech")):
+        for split in ("dev-clean", "test-clean"):
+            if (root / split).is_dir():
+                eval_spk |= {d.name for d in (root / split).iterdir() if d.is_dir()}
+    en = ls["utterances"]
+    en_tr_spk = {u["speaker_id"] for u in en if u["part"] == "train"}
+    en_va_spk = {u["speaker_id"] for u in en if u["part"] == "val"}
+    audit["en_eval_speakers_checked"] = len(eval_spk)
+    audit["en_speaker_overlap_with_eval"] = sorted((en_tr_spk | en_va_spk) & eval_spk)
+    audit["en_train_val_speaker_overlap"] = sorted(en_tr_spk & en_va_spk)
+
+    # Arabic: MASC sentences vs. every FLEURS dev/test sentence (strong normalisation: MASC text is pre-normalised)
+    norm = ArabicNormalizer(normalize_alef=True, normalize_alef_maqsura=True, normalize_taa_marbuta=True)
+    fleurs = set()
+    for split in ("dev", "test"):
+        tsv = Path(cfg["languages"]["ar"]["source_root"]) / f"{split}.tsv"
+        fleurs |= {norm(r["raw_transcription"]) for r in read_fleurs_tsv(tsv)}
+    ar_all = ms["clips"]
+    dropped = [c for c in ar_all if norm(c["text"]) in fleurs]
+    ar = [c for c in ar_all if norm(c["text"]) not in fleurs]
+    tr_vid = {c["video_id"] for c in ar if c["part"] == "train"}
+    leak_val = [c for c in ar if c["part"] == "val" and c["video_id"] in tr_vid]
+    ar = [c for c in ar if not (c["part"] == "val" and c["video_id"] in tr_vid)]
+    audit["ar_fleurs_sentences_checked"] = len(fleurs)
+    audit["ar_clips_removed_sentence_overlap"] = len(dropped)
+    audit["ar_val_clips_removed_video_overlap"] = len(leak_val)
+    audit["ar_speaker_overlap_with_eval"] = ("cannot be ruled out: FLEURS has no speaker IDs and MASC only video IDs; "
+                                             "different sources (YouTube vs. read FLEURS recordings)")
+
+    utts = {"train": [], "val": []}
+    for u in en:
+        utts[u["part"]].append(Utterance(u["id"], u["speaker_id"], Path(u["path"]), u["text"], language="en",
+                                         dataset="librispeech", split="train-clean-100", chapter_id=u["chapter_id"],
+                                         duration_s=round(u["dur"], 4), sample_rate=SR))
+    for c in ar:
+        utts[c["part"]].append(Utterance(Path(c["file"]).stem, f"video:{c['video_id']}", Path(c["path"]), c["text"],
+                                         language="ar", dataset="masc", split=f"clean_{'train' if c['part'] == 'train' else 'dev'}",
+                                         duration_s=round(c["dur"], 4), sample_rate=SR))
+    for part, us in utts.items():
+        write_manifest(us, mdir / f"train_speech_{part}.csv")
+
+    # Noise: WHAM! (split by recording) + the v1 MUSAN training noise
+    noises = [NoiseFile(Path(c["utterance_id"]).stem, "wham_restaurant", "wham", c["part"], f"wham/{Path(c['path']).name}",
+                        c["path"], c["dur"], SR, "CC BY-NC 4.0 (research use only)") for c in wh["clips"]]
+    musan_tr = read_noise_manifest("data/manifests/noise_train.csv")
+    noises += musan_tr
+    write_noise_manifest(noises, mdir / "noise_train.csv")
+    eval_noise = {n.rel_path for n in read_noise_manifest(noise_manifest_path(cfg))}
+    rec_part = defaultdict(set)
+    for c in wh["clips"]:
+        rec_part[c["recording"]].add(c["part"])
+    audit["noise_overlap_with_eval"] = sorted({n.rel_path for n in noises} & eval_noise)
+    audit["wham_recordings_in_both_train_and_val"] = sorted(r for r, p in rec_part.items() if len(p) > 1)
+
+    hours = lambda xs: round(sum(x.duration_s for x in xs) / 3600, 2)  # noqa: E731
+    audit["hours"] = {f"{lang}_{part}": hours([u for u in utts[part] if u.language == lang])
+                      for part in ("train", "val") for lang in ("en", "ar")}
+    audit["noise_hours"] = {p: round(sum(n.duration_s for n in noises if n.part == p) / 3600, 2) for p in ("train", "train_val")}
+    audit["both_languages_present"] = all(audit["hours"][k] > 0 for k in audit["hours"])
+    audit["passed"] = audit["both_languages_present"] and not (
+        audit["en_speaker_overlap_with_eval"] or audit["en_train_val_speaker_overlap"]
+        or audit["noise_overlap_with_eval"] or audit["wham_recordings_in_both_train_and_val"])
+    (mdir / "train_audit.json").write_text(json.dumps(audit, indent=2, ensure_ascii=False), encoding="utf-8")
+    log(json.dumps({k: v for k, v in audit.items() if not isinstance(v, list) or v}, indent=2, ensure_ascii=False))
+    if not audit["passed"]:
+        raise SystemExit("Training data audit FAILED")
+    return audit
+
+
 def main(argv=None) -> int:
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     p.add_argument("--librispeech", action="store_true")
     p.add_argument("--wham", action="store_true")
     p.add_argument("--masc", action="store_true")
+    p.add_argument("--manifests", action="store_true", help="build v2 training manifests + leakage audit")
     p.add_argument("--hours", type=float, default=25.0)
     p.add_argument("--seed", type=int, default=0)
     a = p.parse_args(argv)
@@ -289,6 +376,8 @@ def main(argv=None) -> int:
         wham(val_fraction=0.1, seed=a.seed)
     if a.masc:
         masc(a.hours, val_h=1.5, per_video=40)
+    if a.manifests:
+        manifests()
     return 0
 
 
