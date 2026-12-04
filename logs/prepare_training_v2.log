@@ -1,1 +1,10 @@
 [disk] LibriSpeech train-clean-100 (14 shards): needs ~6.43 GB, free 34.2 GB
+[librispeech] clean/train.100/0000.parquet: 2039 utterances (total 2039)
+[librispeech] clean/train.100/0001.parquet: 2039 utterances (total 4078)
+[librispeech] clean/train.100/0002.parquet: 2039 utterances (total 6117)
+[librispeech] clean/train.100/0003.parquet: 2039 utterances (total 8156)
+[librispeech] clean/train.100/0004.parquet: 2039 utterances (total 10195)
+[librispeech] clean/train.100/0005.parquet: 2039 utterances (total 12234)
+[librispeech] clean/train.100/0006.parquet: 2039 utterances (total 14273)
+[librispeech] clean/train.100/0007.parquet: 2038 utterances (total 16311)
+[librispeech] clean/train.100/0008.parquet: 2038 utterances (total 18349)

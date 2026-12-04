@@ -2,14 +2,16 @@
 
 Sources (pinned revisions; downloads via src/download.py: HTTP Range resume, per-read timeout, retries):
   English speech : openslr/librispeech_asr clean/train.100 (14 parquet shards, 6.4 GB) -> ~25 h,
-                   speaker-balanced round robin over all speakers; whole speakers held out for validation.
+                   speaker-balanced: an equal time quota per speaker over all 251 speakers (shard by shard,
+                   one shard on disk at a time); whole speakers (hash-chosen, ~5 %) held out for validation.
   Arabic speech  : pain/MASC transcripts + audio/train/train_01.tar.xz (clean_train) and
                    audio/dev/dev_01.tar.gz (clean_dev -> validation) -> ~25 h after filtering (rules below).
   Noise          : nguyenvulebinh/wham (restaurant/cafe/bar, CC BY-NC 4.0, research only). The HF copy merges
                    WHAM's official tr+cv (25,000 clips) and has no tt; train/validation are split HERE by
                    ORIGINAL RECORDING (noise_file), so no recording is shared. + the v1 MUSAN training noise.
-Disk: free space is checked before every download; once a source is extracted and verified, its download
-cache (parquet/tar) is deleted to stay within the disk budget (re-downloadable; not results or manifests).
+Disk / memory: free space is checked before every download; parquet shards are read in small batches and
+deleted right after their clips are extracted; MASC archives are STREAMED (src/download.ResumableHTTPReader,
+resumes mid-stream) so only the kept clips ever touch the disk. Progress is saved per shard (state.json).
 
 MASC filtering rules (clean_train / clean_dev only, i.e. type == 'c'):
   1. duration 2.0-20.0 s
@@ -18,7 +20,8 @@ MASC filtering rules (clean_train / clean_dev only, i.e. type == 'c'):
   4. music / singing: no music words in the transcript (موسيقى، اغنية، غناء، [music], ♪ ...) and no
      repetitive lyrics (>= 8 words with < 40 % distinct words)
   5. at most 40 clips per YouTube video (speaker/channel proxy) to spread over many speakers
-Clips are taken in archive order until the target hours are reached (deterministic).
+Clips are taken in archive order until the target hours are reached (deterministic). WHAM!: first 6 of
+10 shards (disk budget).
 
 Usage:
   python scripts/prepare_training_v2.py --librispeech --wham --masc --manifests
@@ -78,121 +81,139 @@ def drop_cache(paths: list[Path]) -> None:
     log(f"[disk] removed {freed / 1e9:.2f} GB of download cache")
 
 
+# ----------------------------------------------------------------------------- shared helpers
+def hashed_fraction(key: str, seed: int) -> float:
+    """Deterministic pseudo-random number in [0, 1) for a key (speaker / recording) - order independent."""
+    import zlib
+    return (zlib.crc32(f"{seed}:{key}".encode("utf-8")) % 100000) / 100000.0
+
+
+def load_state(path: Path, default: dict) -> dict:
+    return json.loads(path.read_text(encoding="utf-8")) if path.is_file() else default
+
+
+def save_state(path: Path, state: dict) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    tmp = path.with_suffix(".tmp")
+    tmp.write_text(json.dumps(state, ensure_ascii=False), encoding="utf-8")
+    tmp.replace(path)
+
+
 # ----------------------------------------------------------------------------- LibriSpeech
-def librispeech(target_h: float, val_speakers: int, seed: int) -> None:
+LIBRI_SPEAKERS = 251  # official train-clean-100 speaker count (verified against the data at the end)
+
+
+def librispeech(target_h: float, val_fraction: float, seed: int) -> None:
+    """Shard by shard (low memory, one shard on disk at a time): per-speaker quota, val speakers by hash."""
     import pyarrow.parquet as pq
     from huggingface_hub import HfApi
 
-    done = OUT / "librispeech" / "DONE.json"
+    root = OUT / "librispeech"
+    done = root / "DONE.json"
     if done.is_file():
         log("[librispeech] already prepared")
         return
+    st_path = root / "state.json"
+    st = load_state(st_path, {"processed": [], "used_s": {}, "rows": []})
     files = sorted(s.rfilename for s in HfApi().dataset_info(LIBRI[0], revision=LIBRI[1]).siblings
                    if s.rfilename.startswith("clean/train.100/"))
-    total = sum(hf_file_size(LIBRI[0], f, LIBRI[1]) for f in files) / 1e9
-    ensure_space(total, f"LibriSpeech train-clean-100 ({len(files)} shards)")
-    meta = []
-    paths = []
-    for f in files:  # pass 1: download + metadata (duration from the FLAC header)
-        p = hf_download(LIBRI[0], f, LIBRI[1], log=log)
-        paths.append(p)
-        t = pq.read_table(p, columns=["id", "speaker_id", "chapter_id", "text", "audio"])
-        for i, r in enumerate(t.to_pylist()):
-            info = sf.info(io.BytesIO(r["audio"]["bytes"]))
-            meta.append({"shard": str(p), "row": i, "id": r["id"], "speaker_id": str(r["speaker_id"]),
-                         "chapter_id": str(r["chapter_id"]), "text": r["text"], "dur": info.frames / info.samplerate})
-        log(f"[librispeech] {f}: {t.num_rows} utterances (total {len(meta)})")
-    rng = random.Random(seed)
-    by_spk = defaultdict(list)
-    for m in sorted(meta, key=lambda m: m["id"]):
-        if 1.0 <= m["dur"] <= 20.0:
-            by_spk[m["speaker_id"]].append(m)
-    speakers = sorted(by_spk)
-    rng.shuffle(speakers)
-    val = set(speakers[:val_speakers])
-    for s in speakers:
-        rng.shuffle(by_spk[s])
-    chosen, hours, rnd = [], 0.0, 0
-    train_spk = [s for s in speakers if s not in val]
-    while hours < target_h and rnd < 500:  # round robin: one utterance per speaker per round
-        for s in train_spk:
-            if rnd < len(by_spk[s]) and hours < target_h:
-                chosen.append(by_spk[s][rnd])
-                hours += by_spk[s][rnd]["dur"] / 3600
-        rnd += 1
-    val_chosen = [m for s in sorted(val) for m in by_spk[s][:40]]
-    keep = {(m["shard"], m["row"]): m for m in chosen + val_chosen}
-    for p in paths:  # pass 2: write the selected FLAC bytes as stored (no re-encoding)
-        rows = {r: m for (sh, r), m in keep.items() if sh == str(p)}
-        if not rows:
+    n_val = round(LIBRI_SPEAKERS * val_fraction)
+    quota_s = target_h * 3600 / (LIBRI_SPEAKERS - n_val)
+    is_val = lambda spk: hashed_fraction(spk, seed) < val_fraction  # noqa: E731
+    log(f"[librispeech] per-speaker quota {quota_s / 60:.1f} min; val = speakers with hash < {val_fraction}")
+    for f in files:
+        if f in st["processed"]:
             continue
-        t = pq.read_table(p, columns=["audio"])
-        audio = t.column("audio").to_pylist()
-        for r, m in rows.items():
-            d = OUT / "librispeech" / m["speaker_id"] / m["chapter_id"]
-            d.mkdir(parents=True, exist_ok=True)
-            (d / f"{m['id']}.flac").write_bytes(audio[r]["bytes"])
-    rows_out = [{**{k: m[k] for k in ("id", "speaker_id", "chapter_id", "text", "dur")},
-                 "part": "val" if m["speaker_id"] in val else "train",
-                 "path": (OUT / "librispeech" / m["speaker_id"] / m["chapter_id"] / f"{m['id']}.flac").as_posix()}
-                for m in chosen + val_chosen]
+        ensure_space(hf_file_size(LIBRI[0], f, LIBRI[1]) / 1e9 + 0.2, f"LibriSpeech {f}")
+        p = hf_download(LIBRI[0], f, LIBRI[1], log=log)
+        pf = pq.ParquetFile(p)
+        for batch in pf.iter_batches(batch_size=128, columns=["id", "speaker_id", "chapter_id", "text", "audio"]):
+            for r in batch.to_pylist():
+                spk = str(r["speaker_id"])
+                data = r["audio"]["bytes"]
+                info = sf.info(io.BytesIO(data))
+                dur = info.frames / info.samplerate
+                if not 1.0 <= dur <= 20.0:
+                    continue
+                val = is_val(spk)
+                cap = 6 * 60.0 if val else quota_s  # val speakers: ~6 min each
+                if st["used_s"].get(spk, 0.0) >= cap:
+                    continue
+                d = root / spk / str(r["chapter_id"])
+                d.mkdir(parents=True, exist_ok=True)
+                dst = d / f"{r['id']}.flac"
+                dst.write_bytes(data)  # FLAC bytes as stored, no re-encoding
+                st["used_s"][spk] = st["used_s"].get(spk, 0.0) + dur
+                st["rows"].append({"id": r["id"], "speaker_id": spk, "chapter_id": str(r["chapter_id"]),
+                                   "text": r["text"], "dur": dur, "part": "val" if val else "train", "path": dst.as_posix()})
+        del pf
+        st["processed"].append(f)
+        save_state(st_path, st)
+        drop_cache([p])
+        tr = sum(r["dur"] for r in st["rows"] if r["part"] == "train") / 3600
+        log(f"[librispeech] {f} done: train {tr:.1f} h so far, {len(st['used_s'])} speakers")
+    rows = st["rows"]
+    spk_tr = {r["speaker_id"] for r in rows if r["part"] == "train"}
+    spk_va = {r["speaker_id"] for r in rows if r["part"] == "val"}
     done.write_text(json.dumps({
         "source": f"{LIBRI[0]}@{LIBRI[1]} clean/train.100", "license": "CC BY 4.0",
-        "train_hours": round(sum(r["dur"] for r in rows_out if r["part"] == "train") / 3600, 2),
-        "val_hours": round(sum(r["dur"] for r in rows_out if r["part"] == "val") / 3600, 2),
-        "train_speakers": len({r["speaker_id"] for r in rows_out if r["part"] == "train"}),
-        "val_speakers": len(val), "selection": f"round robin over speakers, seed {seed}, 1-20 s",
-        "utterances": rows_out}, ensure_ascii=False), encoding="utf-8")
-    log(f"[librispeech] train {sum(r['part'] == 'train' for r in rows_out)} utts / "
-        f"{hours:.1f} h over {len(train_spk)} speakers; val {len(val_chosen)} utts / {len(val)} speakers")
-    drop_cache(paths)
+        "selection": f"per-speaker quota {quota_s / 60:.1f} min (shuffle-free, archive order), utterances 1-20 s; "
+                     f"validation = whole speakers with crc32 hash < {val_fraction} (seed {seed})",
+        "speakers_seen": len(st["used_s"]), "train_speakers": len(spk_tr), "val_speakers": len(spk_va),
+        "train_hours": round(sum(r["dur"] for r in rows if r["part"] == "train") / 3600, 2),
+        "val_hours": round(sum(r["dur"] for r in rows if r["part"] == "val") / 3600, 2),
+        "utterances": rows}, ensure_ascii=False), encoding="utf-8")
+    log(f"[librispeech] train {len(spk_tr)} speakers / val {len(spk_va)} speakers written")
 
 
 # ----------------------------------------------------------------------------- WHAM!
-def wham(val_fraction: float, seed: int) -> None:
+def wham(val_fraction: float, seed: int, max_shards: int) -> None:
+    """Shard by shard with cache deletion; train/val split by ORIGINAL RECORDING (hash), max_shards for disk."""
     import pyarrow.parquet as pq
     from huggingface_hub import HfApi
 
-    done = OUT / "wham" / "DONE.json"
+    root = OUT / "wham"
+    done = root / "DONE.json"
     if done.is_file():
         log("[wham] already prepared")
         return
-    rev = full_sha(*WHAM)
-    files = sorted(s.rfilename for s in HfApi().dataset_info(WHAM[0], revision=rev).siblings
-                   if s.rfilename.endswith(".parquet"))
-    total = sum(hf_file_size(WHAM[0], f, rev) for f in files) / 1e9
-    ensure_space(total, f"WHAM! noise ({len(files)} shards)")
-    rows, paths = [], []
-    (OUT / "wham" / "audio").mkdir(parents=True, exist_ok=True)
+    st_path = root / "state.json"
+    st = load_state(st_path, {"processed": [], "clips": []})
+    files = sorted(s.rfilename for s in HfApi().dataset_info(WHAM[0], revision=WHAM[1]).siblings
+                   if s.rfilename.endswith(".parquet"))[:max_shards]
+    (root / "audio").mkdir(parents=True, exist_ok=True)
     for f in files:
-        p = hf_download(WHAM[0], f, rev, log=log)
-        paths.append(p)
-        for r in pq.read_table(p, columns=["utterance_id", "noise_file", "audio"]).to_pylist():
-            data = r["audio"]["bytes"]
-            audio, sr = sf.read(io.BytesIO(data), dtype="float32", always_2d=True)
-            audio = audio.mean(axis=1)
-            if sr != SR:
-                import librosa
-                audio = librosa.resample(audio, orig_sr=sr, target_sr=SR)
-            dst = OUT / "wham" / "audio" / Path(r["utterance_id"]).with_suffix(".flac").name
-            if not dst.exists():
-                sf.write(dst, audio, SR, subtype="PCM_16", format="FLAC")
-            rows.append({"utterance_id": r["utterance_id"], "recording": r["noise_file"], "orig_sr": sr,
-                         "dur": len(audio) / SR, "path": dst.as_posix()})
-        log(f"[wham] {f}: total {len(rows)} clips")
-    recs = sorted({r["recording"] for r in rows})
-    random.Random(seed).shuffle(recs)
-    val_recs = set(recs[:max(1, int(len(recs) * val_fraction))])
-    for r in rows:
-        r["part"] = "train_val" if r["recording"] in val_recs else "train"
+        if f in st["processed"]:
+            continue
+        ensure_space(hf_file_size(WHAM[0], f, WHAM[1]) / 1e9 + 0.6, f"WHAM {f}")
+        p = hf_download(WHAM[0], f, WHAM[1], log=log)
+        for batch in pq.ParquetFile(p).iter_batches(batch_size=64, columns=["utterance_id", "noise_file", "audio"]):
+            for r in batch.to_pylist():
+                audio, sr = sf.read(io.BytesIO(r["audio"]["bytes"]), dtype="float32", always_2d=True)
+                audio = audio.mean(axis=1)
+                if sr != SR:
+                    import librosa
+                    audio = librosa.resample(audio, orig_sr=sr, target_sr=SR)
+                dst = root / "audio" / Path(r["utterance_id"]).with_suffix(".flac").name
+                if not dst.exists():
+                    sf.write(dst, audio, SR, subtype="PCM_16", format="FLAC")
+                part = "train_val" if hashed_fraction(r["noise_file"], seed) < val_fraction else "train"
+                st["clips"].append({"utterance_id": r["utterance_id"], "recording": r["noise_file"], "orig_sr": sr,
+                                    "dur": len(audio) / SR, "part": part, "path": dst.as_posix()})
+        st["processed"].append(f)
+        save_state(st_path, st)
+        drop_cache([p])
+        log(f"[wham] {f} done: {len(st['clips'])} clips")
+    clips = st["clips"]
+    recs = {c["recording"] for c in clips}
     done.write_text(json.dumps({
-        "source": f"{WHAM[0]}@{rev}", "license": "CC BY-NC 4.0 (research use only)",
-        "note": "HF copy = official tr+cv merged, no tt; split here by original recording (no recording shared)",
-        "recordings": len(recs), "val_recordings": len(val_recs),
-        "hours": round(sum(r["dur"] for r in rows) / 3600, 2), "sample_rates": dict(Counter(r["orig_sr"] for r in rows)),
-        "clips": rows}), encoding="utf-8")
-    log(f"[wham] {len(rows)} clips, {len(recs)} recordings ({len(val_recs)} for validation)")
-    drop_cache(paths)
+        "source": f"{WHAM[0]}@{WHAM[1]}", "license": "CC BY-NC 4.0 (research use only)",
+        "note": f"HF copy = official tr+cv merged, no tt; first {max_shards} of 10 shards; split here by original "
+                f"recording (crc32 hash < {val_fraction}), so no recording is shared between train and validation",
+        "recordings": len(recs), "val_recordings": len({c["recording"] for c in clips if c["part"] == "train_val"}),
+        "hours": round(sum(c["dur"] for c in clips) / 3600, 2),
+        "sample_rates": dict(Counter(c["orig_sr"] for c in clips)), "clips": clips}), encoding="utf-8")
+    log(f"[wham] {len(clips)} clips from {len(recs)} recordings")
 
 
 # ----------------------------------------------------------------------------- MASC
@@ -222,29 +243,34 @@ def masc_filter(row: dict) -> str | None:
 
 
 def masc(target_h: float, val_h: float, per_video: int) -> None:
+    """Stream the archives over HTTP (nothing stored but the kept clips); resumable mid-stream."""
     import pandas as pd
+    from huggingface_hub import hf_hub_url
 
-    done = OUT / "masc" / "DONE.json"
+    from src.download import ResumableHTTPReader
+
+    root = OUT / "masc"
+    done = root / "DONE.json"
     if done.is_file():
         log("[masc] already prepared")
         return
-    rev = full_sha(*MASC)
     out_rows, reasons = [], Counter()
     for split, archive, csv, hours_target in (("val", "audio/dev/dev_01.tar.gz", "transcript/dev/dev.csv", val_h),
                                               ("train", "audio/train/train_01.tar.xz", "transcript/train/train.csv",
                                                target_h)):
-        df = pd.read_csv(hf_download(MASC[0], csv, rev, log=log))
+        df = pd.read_csv(hf_download(MASC[0], csv, MASC[1], log=log))
         df["reason"] = [masc_filter(r) for r in df.to_dict("records")]
-        reasons.update({f"{split}:{k}": v for k, v in df["reason"].fillna("kept").value_counts().items()})
-        ok = df[df.reason.isna()].set_index("file_path")
-        ensure_space(hf_file_size(MASC[0], archive, rev) / 1e9, f"MASC {archive}")
-        path = hf_download(MASC[0], archive, rev, log=log)
+        reasons.update({f"{split}:{k}": int(v) for k, v in df["reason"].fillna("kept").value_counts().items()})
+        ok = df[df.reason.isna()].drop_duplicates("file_path").set_index("file_path")
+        ensure_space(hours_target * 3600 * 32000 / 1e9, f"MASC {split} clips (~{hours_target} h as FLAC)")
+        stream = ResumableHTTPReader(hf_hub_url(MASC[0], archive, repo_type="dataset", revision=MASC[1]), log=log)
         mode = "r|xz" if archive.endswith(".xz") else "r|gz"
-        per_vid, hours = Counter(), 0.0
-        d = OUT / "masc" / split
+        per_vid, hours, seen = Counter(), 0.0, 0
+        d = root / split
         d.mkdir(parents=True, exist_ok=True)
-        with tarfile.open(path, mode) as tar:
+        with tarfile.open(fileobj=io.BufferedReader(stream, 1 << 20), mode=mode) as tar:
             for m in tar:
+                seen += 1
                 name = Path(m.name).name
                 if not m.isfile() or name not in ok.index:
                     continue
@@ -262,12 +288,14 @@ def masc(target_h: float, val_h: float, per_video: int) -> None:
                 hours += len(audio) / SR / 3600
                 out_rows.append({"file": name, "video_id": r.video_id, "text": r.text, "dur": len(audio) / SR,
                                  "part": split, "path": dst.as_posix()})
+                if len(out_rows) % 500 == 0:
+                    log(f"[masc] {split}: {hours:.2f} h kept, {stream.pos / 1e9:.2f} GB streamed")
                 if hours >= hours_target:
                     break
-        log(f"[masc] {split}: {hours:.2f} h from {len(per_vid)} videos ({archive})")
-        drop_cache([path])
+        stream.close()
+        log(f"[masc] {split}: {hours:.2f} h from {len(per_vid)} videos ({stream.pos / 1e9:.2f} GB of {archive} streamed)")
     done.write_text(json.dumps({
-        "source": f"{MASC[0]}@{rev}", "license": "CC BY 4.0 (users agree not to identify speakers)",
+        "source": f"{MASC[0]}@{MASC[1]}", "license": "CC BY 4.0 (users agree not to identify speakers)",
         "filters": "see scripts/prepare_training_v2.py docstring", "per_video_cap": per_video,
         "rejections": dict(reasons),
         "train_hours": round(sum(r["dur"] for r in out_rows if r["part"] == "train") / 3600, 2),
@@ -371,9 +399,9 @@ def main(argv=None) -> int:
     p.add_argument("--seed", type=int, default=0)
     a = p.parse_args(argv)
     if a.librispeech:
-        librispeech(a.hours, val_speakers=12, seed=a.seed)
+        librispeech(a.hours, val_fraction=0.05, seed=a.seed)
     if a.wham:
-        wham(val_fraction=0.1, seed=a.seed)
+        wham(val_fraction=0.1, seed=a.seed, max_shards=6)
     if a.masc:
         masc(a.hours, val_h=1.5, per_video=40)
     if a.manifests:

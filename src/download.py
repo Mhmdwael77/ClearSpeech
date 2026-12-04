@@ -12,6 +12,7 @@ Files already present in the standard Hugging Face cache are reused without down
 from __future__ import annotations
 
 import hashlib
+import io
 import os
 import shutil
 import time
@@ -126,3 +127,79 @@ def hf_download(repo: str, filename: str, revision: str, repo_type: str = "datas
         raise RuntimeError(f"{repo}/{filename}: SHA-256 mismatch - partial file removed, run again")
     part.replace(target)
     return target
+
+
+class ResumableHTTPReader(io.RawIOBase):
+    """Sequential, read-only file object over HTTP that survives dropped connections.
+
+    On a read error or a silent connection (``read_timeout_s``) it reconnects with ``Range: bytes=<pos>-``
+    and continues from the exact byte already consumed, so a streaming consumer (e.g. ``tarfile`` in
+    ``r|xz`` mode) never notices. Nothing is written to disk: used for huge archives of which only a
+    subset is needed.
+    """
+
+    def __init__(self, url: str, token=None, read_timeout_s: float = 60.0, max_retries: int = 200, log=print):
+        super().__init__()
+        self.url, self.read_timeout_s, self.max_retries, self.log = url, read_timeout_s, max_retries, log
+        tok = _token(token)
+        self.headers = {"Authorization": f"Bearer {tok}"} if tok else {}
+        self.pos, self.resp, self.it, self.buf, self.retries = 0, None, None, b"", 0
+        self.total: int | None = None  # full size, learned from the first response
+
+    def readable(self):
+        return True
+
+    def _connect(self):
+        import requests
+
+        if self.resp is not None:
+            self.resp.close()
+        h = dict(self.headers, Range=f"bytes={self.pos}-") if self.pos else dict(self.headers)
+        self.resp = requests.get(self.url, headers=h, stream=True, timeout=(30, self.read_timeout_s))
+        if self.resp.status_code in (401, 403):
+            raise ManualStepRequired(f"HTTP {self.resp.status_code} for {self.url}: access or login needed")
+        self.resp.raise_for_status()
+        if self.pos and self.resp.status_code != 206:
+            raise RuntimeError("server ignored the Range header; cannot resume the stream")
+        if self.total is None:
+            cr = self.resp.headers.get("Content-Range", "")
+            if "/" in cr and cr.rsplit("/", 1)[1].isdigit():
+                self.total = int(cr.rsplit("/", 1)[1])
+            elif self.resp.headers.get("Content-Length", "").isdigit():
+                self.total = self.pos + int(self.resp.headers["Content-Length"])
+        self.it = self.resp.iter_content(1 << 20)
+
+    def readinto(self, b) -> int:
+        while not self.buf:
+            try:
+                if self.it is None:
+                    self._connect()
+                self.buf = next(self.it)
+            except StopIteration:
+                if self.total is None or self.pos >= self.total:
+                    return 0  # genuine end of file
+                # the connection ended early without an error: reconnect from the current byte
+                self.retries += 1
+                if self.retries > self.max_retries:
+                    raise RuntimeError(f"stream ended early {self.retries} times at byte {self.pos}")
+                self.log(f"  stream ended early at {self.pos / 1e6:.0f}/{self.total / 1e6:.0f} MB; reconnecting")
+                self.it = None
+            except ManualStepRequired:
+                raise
+            except Exception as exc:
+                self.retries += 1
+                if self.retries > self.max_retries:
+                    raise RuntimeError(f"stream failed after {self.retries} reconnects at byte {self.pos}") from exc
+                self.log(f"  stream interrupted at {self.pos / 1e6:.0f} MB ({type(exc).__name__}); reconnecting")
+                time.sleep(min(5 * self.retries, 60))
+                self.it = None
+        n = min(len(b), len(self.buf))
+        b[:n] = self.buf[:n]
+        self.buf = self.buf[n:]
+        self.pos += n
+        return n
+
+    def close(self):
+        if self.resp is not None:
+            self.resp.close()
+        super().close()
