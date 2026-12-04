@@ -31,6 +31,7 @@ from __future__ import annotations
 import argparse
 import io
 import json
+import os
 import random
 import re
 import sys
@@ -49,7 +50,7 @@ from src.download import CACHE, disk_free_gb, hf_download, hf_file_size  # noqa:
 LIBRI = ("openslr/librispeech_asr", "71cacbfb7e2354c4226d01e70d77d5fca3d04ba1")
 MASC = ("pain/MASC", "99bfbcb394b70e43d6f4ff21a9f61496808b3574")
 WHAM = ("nguyenvulebinh/wham", "32f5f99a4e1163ee3bc2d05e9b4789534a4ef4d6")
-OUT = Path("data/train_v2")
+OUT = Path(os.environ.get("CLEARSPEECH_DATA_DIR", "data")) / "train_v2"  # data root is configurable (OneDrive)
 SR = 16000
 MUSIC_WORDS = ("موسيقى", "موسيقي", "اغنيه", "اغنية", "أغنية", "غناء", "يغني", "[music]", "♪", "music", "تصفيق")
 _AR = re.compile(r"[ء-ي]")

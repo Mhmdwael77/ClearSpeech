@@ -1,10 +1,32 @@
-[disk] LibriSpeech train-clean-100 (14 shards): needs ~6.43 GB, free 34.2 GB
-[librispeech] clean/train.100/0000.parquet: 2039 utterances (total 2039)
-[librispeech] clean/train.100/0001.parquet: 2039 utterances (total 4078)
-[librispeech] clean/train.100/0002.parquet: 2039 utterances (total 6117)
-[librispeech] clean/train.100/0003.parquet: 2039 utterances (total 8156)
-[librispeech] clean/train.100/0004.parquet: 2039 utterances (total 10195)
-[librispeech] clean/train.100/0005.parquet: 2039 utterances (total 12234)
-[librispeech] clean/train.100/0006.parquet: 2039 utterances (total 14273)
-[librispeech] clean/train.100/0007.parquet: 2038 utterances (total 16311)
-[librispeech] clean/train.100/0008.parquet: 2038 utterances (total 18349)
+[librispeech] per-speaker quota 6.3 min; val = speakers with hash < 0.05
+[disk] LibriSpeech clean/train.100/0000.parquet: needs ~0.67 GB, free 24.8 GB
+[disk] removed 0.47 GB of download cache
+[librispeech] clean/train.100/0000.parquet done: train 1.7 h so far, 19 speakers
+[disk] LibriSpeech clean/train.100/0001.parquet: needs ~0.68 GB, free 25.1 GB
+[disk] removed 0.48 GB of download cache
+[librispeech] clean/train.100/0001.parquet done: train 3.7 h so far, 38 speakers
+[disk] LibriSpeech clean/train.100/0002.parquet: needs ~0.66 GB, free 25.5 GB
+[disk] removed 0.46 GB of download cache
+[librispeech] clean/train.100/0002.parquet done: train 5.4 h so far, 55 speakers
+[disk] LibriSpeech clean/train.100/0003.parquet: needs ~0.66 GB, free 25.8 GB
+[disk] removed 0.46 GB of download cache
+[librispeech] clean/train.100/0003.parquet done: train 7.4 h so far, 74 speakers
+[disk] LibriSpeech clean/train.100/0004.parquet: needs ~0.69 GB, free 26.1 GB
+[disk] removed 0.49 GB of download cache
+[librispeech] clean/train.100/0004.parquet done: train 9.2 h so far, 93 speakers
+[disk] LibriSpeech clean/train.100/0005.parquet: needs ~0.65 GB, free 26.5 GB
+[disk] removed 0.45 GB of download cache
+[librispeech] clean/train.100/0005.parquet done: train 11.0 h so far, 110 speakers
+[disk] LibriSpeech clean/train.100/0006.parquet: needs ~0.66 GB, free 26.8 GB
+[disk] removed 0.46 GB of download cache
+[librispeech] clean/train.100/0006.parquet done: train 12.8 h so far, 128 speakers
+[disk] LibriSpeech clean/train.100/0007.parquet: needs ~0.65 GB, free 27.1 GB
+[disk] removed 0.45 GB of download cache
+[librispeech] clean/train.100/0007.parquet done: train 14.7 h so far, 146 speakers
+[disk] LibriSpeech clean/train.100/0008.parquet: needs ~0.66 GB, free 27.5 GB
+[disk] removed 0.46 GB of download cache
+[librispeech] clean/train.100/0008.parquet done: train 16.4 h so far, 164 speakers
+[disk] LibriSpeech clean/train.100/0009.parquet: needs ~0.65 GB, free 27.6 GB
+[disk] removed 0.45 GB of download cache
+[librispeech] clean/train.100/0009.parquet done: train 17.9 h so far, 181 speakers
+[disk] LibriSpeech clean/train.100/0010.parquet: needs ~0.65 GB, free 30.3 GB

@@ -21,7 +21,7 @@ from pathlib import Path
 os.environ.setdefault("HF_HUB_DOWNLOAD_TIMEOUT", "60")
 os.environ.setdefault("HF_HUB_DISABLE_XET", "1")
 
-CACHE = Path("data/cache/hf")
+CACHE = Path(os.environ.get("CLEARSPEECH_DATA_DIR", "data")) / "cache" / "hf"  # keep downloads out of synced folders if needed
 
 
 class ManualStepRequired(RuntimeError):

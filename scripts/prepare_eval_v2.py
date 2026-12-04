@@ -16,6 +16,7 @@ from __future__ import annotations
 import argparse
 import io
 import json
+import os
 import sys
 from collections import defaultdict
 from pathlib import Path
@@ -36,7 +37,7 @@ FILES = [
     (LIBRI, "clean/validation/0000.parquet", "en", "dev-clean"),
     (LIBRI, "clean/test/0000.parquet", "en", "test-clean"),
 ]
-OUT = Path("data/eval_v2")
+OUT = Path(os.environ.get("CLEARSPEECH_DATA_DIR", "data")) / "eval_v2"
 
 
 def download() -> dict:

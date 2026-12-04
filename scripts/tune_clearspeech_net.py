@@ -30,6 +30,11 @@ def main(argv=None) -> int:
     p.add_argument("--set", nargs="*", default=[])
     from src.enhancement import OUR_MODELS
     p.add_argument("--method", default="clearspeech_net", choices=list(OUR_MODELS))
+    p.add_argument("--grid", nargs="+", type=float, help="override the config tuning grid")
+    p.add_argument("--merge", action="store_true",
+                   help="keep earlier trials of this language and pick the best over all of them")
+    p.add_argument("--baseline", action="store_true",
+                   help="also score no enhancement under the same dev conditions and store it")
     a = p.parse_args(argv)
     logging.basicConfig(level=logging.WARNING)
     cfg = load_config(a.config, a.set)
@@ -40,9 +45,17 @@ def main(argv=None) -> int:
 
     out_path = Path(cs["tuned_params_file"])
     result = json.loads(out_path.read_text(encoding="utf-8")) if out_path.is_file() else {"languages": {}}
+    def corpus_wer(rows):
+        ok = [r for r in rows if r["status"] == "ok"]
+        return sum(r["substitutions"] + r["deletions"] + r["insertions"] for r in ok) /             sum(r["reference_word_count"] for r in ok), len(ok)
+
     for language in a.languages:
-        trials = []
-        for floor in cs["tuning_grid"]:
+        prev = result["languages"].get(language, {}) if a.merge else {}
+        trials = [t for t in prev.get("trials", [])]
+        done_floors = {t["params"]["mask_floor"] for t in trials}
+        for floor in (a.grid or cs["tuning_grid"]):
+            if floor in done_floors:
+                continue
             rows = run_language_part(cfg, language, "dev", [a.method], transcriber, enhancers=enhancers,
                                      conditions=conditions, cs_params={"mask_floor": floor}, show_progress=False)
             ok = [r for r in rows if r["status"] == "ok"]
@@ -50,8 +63,16 @@ def main(argv=None) -> int:
             n = sum(r["reference_word_count"] for r in ok)
             trials.append({"params": {"mask_floor": floor}, "dev_wer": err / n, "n_rows": len(ok)})
             print(f"[{language}] mask_floor={floor} -> dev WER {err / n:.4f}", flush=True)
+        baseline = prev.get("baseline_no_enhancement_dev_wer")
+        if a.baseline:
+            wer, n = corpus_wer(run_language_part(cfg, language, "dev", ["none"], transcriber, enhancers=enhancers,
+                                                  conditions=conditions, show_progress=False))
+            baseline = {"dev_wer": wer, "n_rows": n}
+            print(f"[{language}] no enhancement -> dev WER {wer:.4f}", flush=True)
+        trials.sort(key=lambda t: t["params"]["mask_floor"])
         best = min(trials, key=lambda t: t["dev_wer"])
         result["languages"][language] = {
+            "baseline_no_enhancement_dev_wer": baseline,
             "tuned_on_part": "dev", "objective": f"corpus WER over {conditions}",
             "best_params": best["params"], "best_dev_wer": best["dev_wer"], "trials": trials,
             "checkpoint": cs["checkpoint"], "timestamp": datetime.now().isoformat(timespec="seconds"),
