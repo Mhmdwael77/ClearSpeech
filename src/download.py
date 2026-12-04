@@ -12,6 +12,7 @@ import time
 from pathlib import Path
 
 os.environ.setdefault("HF_HUB_DOWNLOAD_TIMEOUT", "60")  # slow, unstable links: long read timeout
+os.environ.setdefault("HF_HUB_DISABLE_XET", "1")  # plain HTTP: progress lands in *.incomplete and resumes from it
 
 
 def disk_free_gb(path: str | Path = ".") -> float:

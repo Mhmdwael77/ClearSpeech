@@ -1,2 +1,10 @@
-Phase 1 download: 1.19 GB in 4 files; free disk 29.4 GB
+Phase 1 download: 1.19 GB in 4 files; free disk 37.3 GB
+  ok google/fleurs/parquet-data/ar_eg/validation-00000-of-00001.parquet (200 MB)
+  ok google/fleurs/parquet-data/ar_eg/test-00000-of-00001.parquet (297 MB)
+  ok openslr/librispeech_asr/clean/validation/0000.parquet (342 MB)
 Warning: You are sending unauthenticated requests to the HF Hub. Please set a HF_TOKEN to enable higher rate limits and faster downloads.
+  ok openslr/librispeech_asr/clean/test/0000.parquet (350 MB)
+  extracted ar/dev: 295 utterances
+  extracted ar/test: 428 utterances
+  extracted en/dev-clean: 2703 utterances
+  extracted en/test-clean: 2620 utterances
