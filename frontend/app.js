@@ -30,6 +30,12 @@ const I18N = {
     b_cs: "Our trained mask network at 16 kHz (no resampling)", f_params: "Parameters", f_hours: "Training audio (h)",
     m_clearspeech_net: "ClearSpeechNet (ours)",
     m_clearspeech_net_asr: "ClearSpeechNet-ASR (ours, v2)",
+    m_clearspeech_net_v3: "ClearSpeechNet v3 (ours, 50 h)",
+    m_clearspeech_net_v4: "ClearSpeechNet v4 (ours, 50 h, ASR-aware)",
+    cs_v3_desc: "Our model trained on ~50 h (LibriSpeech + MASC) with WHAM! café noise.",
+    cs_v4_desc: "v3 fine-tuned so the frozen Whisper encoder hears enhanced speech like clean speech.",
+    b_cs_v3: "v3: same network, ~50 h of training speech, WHAM! + MUSAN noise",
+    b_cs_v4: "v4: v3 + ASR-aware fine-tuning (frozen Whisper-encoder loss)",
     cs_asr_desc: "Our model v2: fine-tuned so the frozen Whisper encoder hears enhanced speech like clean speech.",
     b_cs_asr: "v2: fine-tuned with a frozen Whisper-encoder (ASR-aware) loss",
     v_original: "Original audio", m_none: "No enhancement", m_spectral_gating: "Spectral gating", m_deepfilternet2: "DeepFilterNet2", m_resample_control: "Resample-only control",
@@ -95,6 +101,12 @@ const I18N = {
     b_cs: "شبكة القناع التي درّبناها على ١٦ كيلوهرتز (بدون إعادة تشكيل)", f_params: "عدد المعاملات", f_hours: "ساعات صوت التدريب",
     m_clearspeech_net: "ClearSpeechNet (نموذجنا)",
     m_clearspeech_net_asr: "ClearSpeechNet-ASR (نموذجنا، الإصدار ٢)",
+    m_clearspeech_net_v3: "ClearSpeechNet v3 (نموذجنا، ٥٠ ساعة)",
+    m_clearspeech_net_v4: "ClearSpeechNet v4 (نموذجنا، ٥٠ ساعة، واعٍ بالتعرّف)",
+    cs_v3_desc: "نموذجنا مدرَّب على حوالي ٥٠ ساعة (LibriSpeech و MASC) مع ضوضاء مقاهي WHAM!.",
+    cs_v4_desc: "الإصدار ٣ مع إعادة تدريب بحيث يسمع مشفّر Whisper المجمّد الكلام المحسَّن كأنه نظيف.",
+    b_cs_v3: "الإصدار ٣: نفس الشبكة، حوالي ٥٠ ساعة كلام تدريب، وضوضاء WHAM! و MUSAN",
+    b_cs_v4: "الإصدار ٤: الإصدار ٣ مع تدريب واعٍ بالتعرّف (خسارة مشفّر Whisper المجمّد)",
     cs_asr_desc: "الإصدار ٢ من نموذجنا: مُعاد تدريبه بحيث يسمع مشفّر Whisper المجمّد الكلام المحسَّن كأنه نظيف.",
     b_cs_asr: "الإصدار ٢: مُدرَّب بخسارة مبنية على مشفّر Whisper المجمّد (واعٍ بالتعرّف)",
     v_original: "الصوت الأصلي", m_none: "بدون تحسين", m_spectral_gating: "البوابة الطيفية", m_deepfilternet2: "DeepFilterNet2", m_resample_control: "إعادة التشكيل فقط (ضابط)",
@@ -135,10 +147,11 @@ const I18N = {
   },
 };
 
-const METHODS = ["none", "spectral_gating", "deepfilternet2", "resample_control", "clearspeech_net", "clearspeech_net_asr"];
-const SERIES_VAR = { none: "--s1", spectral_gating: "--s2", deepfilternet2: "--s3", resample_control: "--s4", clearspeech_net: "--s5", clearspeech_net_asr: "--s6", original: "--s1" };
+const METHODS = ["none", "spectral_gating", "deepfilternet2", "resample_control", "clearspeech_net", "clearspeech_net_asr",
+  "clearspeech_net_v3", "clearspeech_net_v4"];
+const SERIES_VAR = { none: "--s1", spectral_gating: "--s2", deepfilternet2: "--s3", resample_control: "--s4", clearspeech_net: "--s5", clearspeech_net_asr: "--s6", clearspeech_net_v3: "--s7", clearspeech_net_v4: "--s8", original: "--s1" };
 const MARKERS = { none: "circle", spectral_gating: "square", deepfilternet2: "triangle", resample_control: "diamond",
-  clearspeech_net: "triangleDown", clearspeech_net_asr: "plus" };
+  clearspeech_net: "triangleDown", clearspeech_net_asr: "plus", clearspeech_net_v3: "square", clearspeech_net_v4: "diamond" };
 const CONDITIONS = ["clean", "snr20", "snr10", "snr0"];
 
 const store = {
@@ -303,6 +316,8 @@ $("#try-form").addEventListener("submit", async (e) => {
   fd.append("deepfilternet2", $("#use-df").checked);
   fd.append("clearspeech_net", $("#use-cs").checked);
   fd.append("clearspeech_net_asr", $("#use-cs-asr").checked);
+  fd.append("clearspeech_net_v3", $("#use-cs-v3").checked);
+  fd.append("clearspeech_net_v4", $("#use-cs-v4").checked);
   fd.append("reference", $("#reference").value);
   const btn = $("#run-btn");
   btn.disabled = true;
@@ -721,7 +736,9 @@ function renderHow() {
         : t("cs_missing")),
       branch("clearspeech_net_asr", t("b_cs_asr"), info.clearspeech_net_asr?.available
         ? (info.clearspeech_net_asr.mask_floor ? `floor ${Object.entries(info.clearspeech_net_asr.mask_floor).map(([k, v]) => `${k.toUpperCase()}=${v}`).join(", ")}` : "")
-        : t("cs_missing")))),
+        : t("cs_missing")),
+      branch("clearspeech_net_v3", t("b_cs_v3"), info.clearspeech_net_v3?.available ? "" : t("cs_missing")),
+      branch("clearspeech_net_v4", t("b_cs_v4"), info.clearspeech_net_v4?.available ? "" : t("cs_missing")))),
     step(t("s5_t"), t("s5_p"), el("div", { class: "facts" },
       fact("Checkpoint", `whisper-${info.asr.model_name}`), fact(t("f_task"), info.asr.decoding.task),
       fact(t("f_lang"), Object.values(L).map((v) => v.whisper_language).join(" / ")),
@@ -745,7 +762,9 @@ route();
   try {
     if (!info) info = await api("/api/info");
     for (const [key, box, check, desc] of [["clearspeech_net", "#use-cs", "#cs-check", "#cs-desc"],
-      ["clearspeech_net_asr", "#use-cs-asr", "#cs-asr-check", "#cs-asr-desc"]]) {
+      ["clearspeech_net_asr", "#use-cs-asr", "#cs-asr-check", "#cs-asr-desc"],
+      ["clearspeech_net_v3", "#use-cs-v3", "#cs-v3-check", "#cs-v3-desc"],
+      ["clearspeech_net_v4", "#use-cs-v4", "#cs-v4-check", "#cs-v4-desc"]]) {
       const ok = !!info[key]?.available;
       $(box).disabled = !ok;
       $(check).classList.toggle("disabled", !ok);

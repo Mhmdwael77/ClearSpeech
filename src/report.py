@@ -21,14 +21,16 @@ from .evaluation import bootstrap_ci, holm_adjust, paired_bootstrap, relative_re
 
 CONDITION_ORDER = ["clean", "snr20", "snr10", "snr0"]
 METHOD_ORDER = ["none", "spectral_gating", "deepfilternet2", "resample_control", "clearspeech_net",
-                "clearspeech_net_asr"]
+                "clearspeech_net_asr", "clearspeech_net_v3", "clearspeech_net_v4"]
 METHOD_LABELS = {"none": "No enhancement", "spectral_gating": "Spectral gating",
                  "deepfilternet2": "DeepFilterNet2", "resample_control": "Resample-only control",
-                 "clearspeech_net": "ClearSpeechNet (ours)", "clearspeech_net_asr": "ClearSpeechNet-ASR (ours, v2)"}
+                 "clearspeech_net": "ClearSpeechNet (ours)", "clearspeech_net_asr": "ClearSpeechNet-ASR (ours, v2)",
+                 "clearspeech_net_v3": "ClearSpeechNet v3 (ours, 50 h)", "clearspeech_net_v4": "ClearSpeechNet v4 (ours, 50 h, ASR-aware)"}
 # Validated categorical palette (fixed order) + marker as secondary encoding.
 METHOD_STYLE = {"none": ("#2a78d6", "o"), "spectral_gating": ("#eb6834", "s"),
                 "deepfilternet2": ("#1baf7a", "^"), "resample_control": ("#eda100", "D"),
-                "clearspeech_net": ("#e87ba4", "v"), "clearspeech_net_asr": ("#008300", "P")}
+                "clearspeech_net": ("#e87ba4", "v"), "clearspeech_net_asr": ("#008300", "P"),
+                "clearspeech_net_v3": ("#6250d6", "X"), "clearspeech_net_v4": ("#e34948", "*")}
 LANG_NAMES = {"en": "English", "ar": "Arabic"}
 
 
@@ -169,7 +171,7 @@ def plot_wer_vs_snr(summary: pd.DataFrame, title: str, path: Path) -> None:
         color, marker = METHOD_STYLE[method]
         y = s.wer.to_numpy() * 100
         err = np.vstack([y - s.wer_ci_low.to_numpy() * 100, s.wer_ci_high.to_numpy() * 100 - y])
-        xo = x + (i - 2.5) * 0.045  # slight dodge so CI bars do not overlap
+        xo = x + (i - 3.5) * 0.035  # slight dodge so CI bars do not overlap
         ax.errorbar(xo, y, yerr=err, color=color, marker=marker, markersize=6, linewidth=2, capsize=3,
                     elinewidth=1, label=METHOD_LABELS[method], markeredgecolor="#fcfcfb", markeredgewidth=1)
     ax.set_xticks(x, ["Clean" if c == "clean" else c.replace("snr", "") + " dB" for c in conds])

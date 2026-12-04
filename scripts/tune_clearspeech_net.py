@@ -28,7 +28,8 @@ def main(argv=None) -> int:
     p.add_argument("--config", default="configs/clearspeech.yaml")
     p.add_argument("--languages", nargs="+", default=["en", "ar"])
     p.add_argument("--set", nargs="*", default=[])
-    p.add_argument("--method", default="clearspeech_net", choices=["clearspeech_net", "clearspeech_net_asr"])
+    from src.enhancement import OUR_MODELS
+    p.add_argument("--method", default="clearspeech_net", choices=list(OUR_MODELS))
     a = p.parse_args(argv)
     logging.basicConfig(level=logging.WARNING)
     cfg = load_config(a.config, a.set)

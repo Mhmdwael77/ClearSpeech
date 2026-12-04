@@ -42,7 +42,8 @@ FRONTEND_DIR = ROOT / "frontend"
 MAX_UPLOAD_BYTES = 50 * 1024 * 1024
 MAX_JOBS_KEPT = 30
 VERSION_KEYS = {"Original": "original", "Spectral gating": "spectral_gating", "DeepFilterNet2": "deepfilternet2",
-                "ClearSpeechNet (ours)": "clearspeech_net", "ClearSpeechNet-ASR (ours, v2)": "clearspeech_net_asr"}
+                "ClearSpeechNet (ours)": "clearspeech_net", "ClearSpeechNet-ASR (ours, v2)": "clearspeech_net_asr",
+                "ClearSpeechNet v3 (ours)": "clearspeech_net_v3", "ClearSpeechNet v4 (ours)": "clearspeech_net_v4"}
 _JOB_RE = re.compile(r"^[0-9a-f]{32}$")
 _ALLOWED_SUFFIXES = {".wav", ".flac", ".mp3", ".ogg", ".webm", ".m4a", ".mp4", ".opus", ".aac"}
 
@@ -178,6 +179,8 @@ def create_app(cfg: dict | None = None, transcriber=None, enhancer_factory: Call
             "resample_control": cfg["enhancement"]["resample_control"],
             "clearspeech_net": clearspeech_net_info(),
             "clearspeech_net_asr": clearspeech_net_info("clearspeech_net_asr"),
+            "clearspeech_net_v3": clearspeech_net_info("clearspeech_net_v3"),
+            "clearspeech_net_v4": clearspeech_net_info("clearspeech_net_v4"),
             "normalization": cfg["evaluation"]["normalization"],
             "bootstrap_samples": cfg["evaluation"]["bootstrap_samples"],
             "dataset_audits": audits,
@@ -190,10 +193,12 @@ def create_app(cfg: dict | None = None, transcriber=None, enhancer_factory: Call
     @app.post("/api/transcribe")
     def transcribe(file: UploadFile = File(...), language: str = Form("en"), spectral_gating: bool = Form(True),
                    deepfilternet2: bool = Form(True), reference: str = Form(""),
-                   clearspeech_net: bool = Form(False), clearspeech_net_asr: bool = Form(False)):
+                   clearspeech_net: bool = Form(False), clearspeech_net_asr: bool = Form(False),
+                   clearspeech_net_v3: bool = Form(False), clearspeech_net_v4: bool = Form(False)):
         if language not in cfg["languages"]:
             raise HTTPException(400, "language must be 'en' or 'ar'")
-        for flag, meth in ((clearspeech_net, "clearspeech_net"), (clearspeech_net_asr, "clearspeech_net_asr")):
+        for flag, meth in ((clearspeech_net, "clearspeech_net"), (clearspeech_net_asr, "clearspeech_net_asr"),
+                           (clearspeech_net_v3, "clearspeech_net_v3"), (clearspeech_net_v4, "clearspeech_net_v4")):
             if flag and enhancer_factory is None and not cs_checkpoint(meth).is_file():
                 raise HTTPException(409, f"{meth} is not trained yet (run scripts/train_enhancer.py)")
         suffix = Path(file.filename or "upload.wav").suffix.lower() or ".wav"
@@ -217,7 +222,8 @@ def create_app(cfg: dict | None = None, transcriber=None, enhancer_factory: Call
             with gpu_lock:
                 res = analyze(str(upload), language, spectral_gating, deepfilternet2, reference,
                               transcriber=get_transcriber(), enhancer_factory=enhancer_factory,
-                              out_dir=str(job_dir), use_cs=clearspeech_net, use_cs_asr=clearspeech_net_asr)
+                              out_dir=str(job_dir), use_cs=clearspeech_net, use_cs_asr=clearspeech_net_asr,
+                              use_v3=clearspeech_net_v3, use_v4=clearspeech_net_v4)
                 detected = None
                 asr = get_transcriber()
                 if hasattr(asr, "detect_language"):

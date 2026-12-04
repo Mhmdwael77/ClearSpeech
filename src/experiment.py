@@ -29,7 +29,7 @@ from tqdm import tqdm
 
 from .audio_io import AudioLoadError, load_audio, save_audio
 from .config import lang_cfg, load_config, mixture_manifest_path
-from .enhancement import METHODS, build_enhancer, timed_enhance
+from .enhancement import METHODS, OUR_MODELS, build_enhancer, timed_enhance
 from .evaluation import score_utterance
 from .mixing import read_mixture_manifest
 from .text_normalization import get_normalizer
@@ -116,7 +116,7 @@ def run_language_part(cfg: dict, language: str, part: str, methods: list[str], t
         params, provenance = ({}, "")
         if method == "spectral_gating":
             params, provenance = (sg_params, "explicit") if sg_params else load_spectral_gating_params(cfg, language, part)
-        ours = method in ("clearspeech_net", "clearspeech_net_asr")
+        ours = method in OUR_MODELS
         if ours:
             params, provenance = ((cs_params, "explicit") if cs_params
                                   else load_clearspeech_net_params(cfg, language, part, method))

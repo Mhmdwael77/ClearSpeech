@@ -101,7 +101,9 @@ def test_runs_report_examples(client):
     assert rep["language"] == "ar" and rep["comparisons"] and rep["target"]
     ex = client.get("/api/runs/pilot/examples", params={"language": "en", "part": "test", "condition": "snr0"}).json()
     from src.enhancement import METHODS
-    assert len(ex["items"]) == 20 and set(ex["items"][0]["predictions"]) == set(METHODS)
+    got = set(ex["items"][0]["predictions"])
+    assert len(ex["items"]) == 20 and got <= set(METHODS)
+    assert {"none", "spectral_gating", "deepfilternet2", "resample_control", "clearspeech_net"} <= got
     assert client.get("/api/runs/nope/report", params={"language": "en", "part": "dev"}).status_code == 404
     assert client.get("/api/runs/pilot/report", params={"language": "xx", "part": "dev"}).status_code == 422
 

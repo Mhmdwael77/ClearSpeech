@@ -5,9 +5,8 @@ from .base import Enhancer, NoEnhancement, timed_enhance
 from .resampling import ResampleControl
 from .spectral_gating import SpectralGating
 
-METHODS = ("none", "spectral_gating", "deepfilternet2", "resample_control", "clearspeech_net",
-           "clearspeech_net_asr")
-OUR_MODELS = ("clearspeech_net", "clearspeech_net_asr")
+OUR_MODELS = ("clearspeech_net", "clearspeech_net_asr", "clearspeech_net_v3", "clearspeech_net_v4")
+METHODS = ("none", "spectral_gating", "deepfilternet2", "resample_control") + OUR_MODELS
 
 
 def build_enhancer(method: str, cfg: dict | None = None, spectral_gating_params: dict | None = None,

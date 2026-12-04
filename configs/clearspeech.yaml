@@ -100,6 +100,21 @@ enhancement:
     tuning_grid: [0.2, 0.4, 0.6, 0.8]
     tuning_snrs_db: [10, 0]
 
+  clearspeech_net_v3:                  # v3: v1 recipe on ~50 h (LibriSpeech 25 h + MASC 25 h, WHAM! + MUSAN noise)
+    checkpoint: models/v3/clearspeech_net_v3/best.pt
+    device: auto
+    mask_floor: null
+    tuned_params_file: configs/tuned/v2/clearspeech_net_v3.json
+    tuning_grid: [0.2, 0.4, 0.6, 0.8]
+    tuning_snrs_db: [10, 0]
+  clearspeech_net_v4:                  # v4: v3 + ASR-aware fine-tuning (lr 5e-5)
+    checkpoint: models/v4/clearspeech_net_v4/best.pt
+    device: auto
+    mask_floor: null
+    tuned_params_file: configs/tuned/v2/clearspeech_net_v4.json
+    tuning_grid: [0.2, 0.4, 0.6, 0.8]
+    tuning_snrs_db: [10, 0]
+
 # ----------------------------------------------------------------------------- training (our model)
 training:
   en_root: data/train/LibriSpeech      # LibriSpeech train-clean-100 subset (speakers disjoint from dev/test)
@@ -155,3 +170,33 @@ training_asr:                          # overrides 'training' when run with --as
   max_minutes: 40
   lr: 0.00005                          # fine-tuning rate (3e-4 destabilised the pretrained model, see train_lr3e-4.log)
   out_dir: models/clearspeech_net_asr
+
+# ----------------------------------------------------------------------------- v3 / v4 (Phase 2-3, ~50 h data)
+# Trained with src/training_v2.py (disk streaming, resumable, logs SI-SDR + Whisper distance each epoch).
+# Data: data/train_v2 via scripts/prepare_training_v2.py; manifests in paths.manifests (v2).
+training_v3:                           # same architecture + v1 recipe (spectral loss), much more data
+  segment_s: 4.0
+  batch_size: 16
+  accum_steps: 1
+  steps_per_epoch: 500
+  val_samples: 256
+  max_epochs: 60
+  max_minutes: 300                     # time budget; resumable, so it can be extended
+  lr: 0.001
+  log_whisper_distance: true
+  out_dir: models/v3/clearspeech_net_v3
+training_v4:                           # ASR-aware fine-tune of v3 at the known-stable rate
+  init_checkpoint: models/v3/clearspeech_net_v3/best.pt
+  asr_aware: true
+  whisper_model: small
+  feature_layers: [4, 8, 12]
+  asr_weight: 0.1
+  segment_s: 4.0
+  batch_size: 8
+  accum_steps: 2                       # effective batch 16 within 4 GB
+  steps_per_epoch: 250
+  val_samples: 128
+  max_epochs: 20
+  max_minutes: 240
+  lr: 0.00005
+  out_dir: models/v4/clearspeech_net_v4
