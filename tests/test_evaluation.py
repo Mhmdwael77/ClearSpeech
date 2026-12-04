@@ -130,3 +130,25 @@ def test_build_report_writes_csv_md_and_figures(tmp_path):
         assert (tmp_path / "report" / "figures" / f"wer_vs_snr_{lang}_dev.png").is_file()
     s = pd.read_csv(tmp_path / "report" / "en_dev_summary.csv")
     assert {"wer", "cer", "substitutions", "deletions", "insertions", "wer_ci_low", "total_rtf"} <= set(s.columns)
+
+
+def test_holm_and_two_sided_p():
+    from src.evaluation import holm_adjust
+    adj = holm_adjust([0.01, 0.04, 0.03])
+    assert adj == pytest.approx([0.03, 0.06, 0.06])
+    n = np.full(40, 10)
+    better = paired_bootstrap(np.full(40, 3), np.full(40, 2), n, 200)
+    assert better.p_two_sided == 0.0 and better.as_dict()["significant"] is True
+    same = paired_bootstrap(np.full(40, 3), np.full(40, 3), n, 200)
+    assert same.p_two_sided == 1.0 and same.as_dict()["significant"] is False
+
+
+def test_main_table_marks(tmp_path):
+    from src.report import main_table, _main_table_md
+    df = _fake_rows()
+    summ = summarize(df, ["condition", "method"], 200, 0.95, 0)
+    comp = compare_to_noisy(df, 200, 0.95, 0)
+    assert {"p_holm", "significant_holm", "cer_delta_wer"} <= set(comp.columns)
+    mt = main_table(summ, comp)
+    md = _main_table_md(mt)
+    assert "DeepFilterNet2" in md and "No enhancement" in md and "[" in md

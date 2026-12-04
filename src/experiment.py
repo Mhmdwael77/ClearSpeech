@@ -225,10 +225,12 @@ def main(argv=None) -> int:
             previous = pd.read_csv(out_csv, keep_default_na=False).to_dict("records") if out_csv.is_file() else []
             done = {_key(r) for r in previous if r.get("status") == "ok"}
             previous = [r for r in previous if r.get("status") == "ok"]
-            rows = run_language_part(cfg, language, part, methods, transcriber, enhancers=enhancers,
-                                     audio_out=None if a.no_save_audio else Path(cfg["paths"]["enhanced"]) / run_name,
-                                     done=done)
-            pd.DataFrame(previous + rows).to_csv(out_csv, index=False, encoding="utf-8")
+            rows: list[dict] = []
+            for method in methods:  # save after every method: long runs lose at most one method on a crash
+                rows += run_language_part(cfg, language, part, [method], transcriber, enhancers=enhancers,
+                                          audio_out=None if a.no_save_audio else Path(cfg["paths"]["enhanced"]) / run_name,
+                                          done=done)
+                pd.DataFrame(previous + rows).to_csv(out_csv, index=False, encoding="utf-8")
             n_err = sum(r.get("status") != "ok" for r in rows)
             print(f"[{language}/{part}] {len(rows)} new rows ({n_err} errors) -> {out_csv}")
     print(f"Run directory: {run_dir}\nNext: python -m src.report --run-name {run_name}")

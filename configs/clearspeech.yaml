@@ -3,10 +3,13 @@
 
 seed: 0
 
+# Data version v2 (Phase 1: 200-utterance evaluation sets). The v1 pilot (20 utterances) lives in
+# data/manifests, data/mixtures and results/experiments/pilot and is never overwritten; its exact
+# config is stored in results/experiments/pilot/config.yaml and in git (commit 4f34030).
 paths:
   data_root: data
-  manifests: data/manifests          # speech + noise manifests, audits
-  mixtures: data/mixtures            # generated noisy audio (+ mixture metadata CSVs)
+  manifests: data/manifests/v2       # speech + noise manifests, audits
+  mixtures: data/mixtures/v2         # generated noisy audio (+ mixture metadata CSVs)
   enhanced: data/enhanced            # enhanced / resampled audio cache
   results: results                   # experiment CSVs, summaries, tables, figures
 
@@ -17,19 +20,19 @@ languages:
     whisper_language: en
     dev_split: dev-clean               # official LibriSpeech partitions
     test_split: test-clean
-    source_root: data/samples/LibriSpeech
-    # pilot subset: speaker-balanced, seeded
-    pilot_utterances_per_part: 20
-    max_utterances_per_speaker: 2
+    source_root: data/eval_v2/LibriSpeech   # full dev-clean / test-clean (scripts/prepare_eval_v2.py)
+    # evaluation subset per split: speaker-balanced round robin, seeded
+    pilot_utterances_per_part: 200
+    max_utterances_per_speaker: 10
   ar:
     dataset: fleurs                    # 'common_voice' once CV Arabic is available locally (see README)
     whisper_language: ar
     dev_split: dev
     test_split: test
-    source_root: data/samples/fleurs_ar_eg
+    source_root: data/eval_v2/fleurs_ar_eg  # full FLEURS ar_eg dev / test (scripts/prepare_eval_v2.py)
     common_voice_root: null            # e.g. data/raw/cv-corpus-27.0-YYYY-MM-DD/ar
-    pilot_utterances_per_part: 20
-    max_utterances_per_speaker: 2
+    pilot_utterances_per_part: 200
+    max_utterances_per_speaker: 2      # FLEURS has no speakers: groups = sentences (dev has 144)
 
 noise:
   source: musan_hf                     # musan_hf (pinned HF mirror, noise only) | musan_local
@@ -85,16 +88,16 @@ enhancement:
     checkpoint: models/clearspeech_net/best.pt
     device: auto
     mask_floor: null                   # null = use dev-tuned value from tuned_params_file, else 0.1
-    tuned_params_file: configs/tuned_clearspeech_net.json
-    tuning_grid: [0.0, 0.05, 0.1, 0.2, 0.3, 0.4, 0.5, 0.6]   # mask floors evaluated on DEV mixtures only
+    tuned_params_file: configs/tuned/v2/clearspeech_net.json   # v1 pilot tuning: configs/tuned_clearspeech_net.json
+    tuning_grid: [0.2, 0.4, 0.6, 0.8]  # mask floors evaluated on the v2 DEV mixtures only
     tuning_snrs_db: [10, 0]
 
   clearspeech_net_asr:                 # OUR model v2: fine-tuned with the ASR-aware (Whisper-encoder) loss
     checkpoint: models/clearspeech_net_asr/best.pt
     device: auto
     mask_floor: null
-    tuned_params_file: configs/tuned_clearspeech_net_asr.json
-    tuning_grid: [0.0, 0.05, 0.1, 0.2, 0.3, 0.4, 0.5, 0.6]
+    tuned_params_file: configs/tuned/v2/clearspeech_net_asr.json
+    tuning_grid: [0.2, 0.4, 0.6, 0.8]
     tuning_snrs_db: [10, 0]
 
 # ----------------------------------------------------------------------------- training (our model)

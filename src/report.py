@@ -17,7 +17,7 @@ import numpy as np
 import pandas as pd
 
 from .config import load_config
-from .evaluation import bootstrap_ci, paired_bootstrap, relative_reduction
+from .evaluation import bootstrap_ci, holm_adjust, paired_bootstrap, relative_reduction
 
 CONDITION_ORDER = ["clean", "snr20", "snr10", "snr0"]
 METHOD_ORDER = ["none", "spectral_gating", "deepfilternet2", "resample_control", "clearspeech_net",
@@ -81,10 +81,61 @@ def compare_to_noisy(df: pd.DataFrame, n_boot: int, conf: float, seed: int) -> p
                 continue
             b, s = base.loc[common], sysd.loc[common]
             pc = paired_bootstrap(_errors(b), _errors(s), b["reference_word_count"], n_boot, conf, seed)
+            pcc = paired_bootstrap(b["char_errors"], s["char_errors"], b["reference_char_count"], n_boot, conf, seed)
             rows.append({"condition": cond, "method": method, "n_utterances": len(common), **pc.as_dict(),
+                         **pcc.as_dict(prefix="cer_"),
                          "added_enhancement_time_s": s.enhancement_time_s.sum(),
                          "enhancement_rtf": s.enhancement_time_s.sum() / s.audio_duration_s.sum()})
+    out = pd.DataFrame(rows)
+    if not out.empty:  # family = every method x condition comparison of this language/part
+        out["p_holm"] = holm_adjust(out["p_two_sided"])
+        out["significant_holm"] = out["p_holm"] < (1 - conf)
+    return out
+
+
+def main_table(summ: pd.DataFrame, comp: pd.DataFrame) -> pd.DataFrame:
+    """Method x condition: WER, CER and the paired change vs. no enhancement (one language/part)."""
+    rows = []
+    for _, s in summ.iterrows():
+        c = comp[(comp.condition.astype(str) == str(s.condition)) & (comp.method == s.method)]
+        row = {"condition": str(s.condition), "method": s.method, "wer": s.wer, "cer": s.cer,
+               "n_utterances": s.n_utterances}
+        if len(c):
+            c = c.iloc[0]
+            row.update({k: c[k] for k in ("delta_wer", "delta_wer_ci_low", "delta_wer_ci_high",
+                                          "relative_wer_reduction", "relative_wer_reduction_ci_low",
+                                          "relative_wer_reduction_ci_high", "p_two_sided", "p_holm",
+                                          "significant", "significant_holm", "cer_delta_wer",
+                                          "cer_delta_wer_ci_low", "cer_delta_wer_ci_high", "cer_significant")})
+        rows.append(row)
     return pd.DataFrame(rows)
+
+
+def _main_table_md(mt: pd.DataFrame) -> str:
+    """Rows = methods, columns = conditions; cell = WER / CER (%) + relative change [95% CI] + marks."""
+    conds = [c for c in CONDITION_ORDER if c in set(mt.condition)]
+    head = "| Method | " + " | ".join("Clean" if c == "clean" else c.replace("snr", "") + " dB" for c in conds) + " |"
+    lines = [head, "|" + "---|" * (len(conds) + 1)]
+    for m in [m for m in METHOD_ORDER if m in set(mt.method)]:
+        cells = []
+        for c in conds:
+            r = mt[(mt.method == m) & (mt.condition == c)]
+            if r.empty:
+                cells.append("")
+                continue
+            r = r.iloc[0]
+            cell = f"{r.wer * 100:.1f} / {r.cer * 100:.1f}"
+            if m != "none" and pd.notna(r.get("relative_wer_reduction")):
+                mark = r" \*\*" if r.significant_holm else (r" \*" if r.significant else "")
+                cell += (f"<br>{r.relative_wer_reduction * 100:+.1f}% "
+                         f"[{r.relative_wer_reduction_ci_low * 100:+.0f}, {r.relative_wer_reduction_ci_high * 100:+.0f}]{mark}")
+            cells.append(cell)
+        lines.append(f"| {METHOD_LABELS.get(m, m)} | " + " | ".join(cells) + " |")
+    lines.append("")
+    lines.append("Cells: WER / CER (%); for enhancers, relative WER change vs. no enhancement "
+                 r"(+ = fewer errors) with its paired-bootstrap 95% CI. \* = CI excludes 0; "
+                 r"\*\* = also significant after Holm correction over all comparisons of this language and split.")
+    return "\n".join(lines)
 
 
 def target_check(comp: pd.DataFrame) -> pd.DataFrame:
@@ -184,11 +235,14 @@ def build_report(run_dir: Path, cfg: dict) -> Path:
         by_noise.to_csv(out / f"{tag}_by_noise_category.csv", index=False)
         comp.to_csv(out / f"{tag}_vs_unenhanced.csv", index=False)
         tgt.to_csv(out / f"{tag}_target_check.csv", index=False)
+        mt = main_table(summ, comp)
+        mt.to_csv(out / f"{tag}_main_table.csv", index=False)
         fig = out / "figures" / f"wer_vs_snr_{tag}.png"
         plot_wer_vs_snr(summ, f"{LANG_NAMES.get(language, language)} ({df.dataset.iloc[0]}, {part}): WER vs SNR", fig)
 
         md += [f"## {LANG_NAMES.get(language, language)} - {part} ({df.dataset.iloc[0]}, "
                f"{df.utterance_id.nunique()} utterances)", "", f"![WER vs SNR](figures/{fig.name})", "",
+               "### Main table", "", _main_table_md(mt), "",
                "### Corpus WER / CER", "",
                _md_table(summ, ["condition", "method", "n_utterances", "wer", "wer_ci_low", "wer_ci_high", "cer",
                                 "substitutions", "deletions", "insertions", "reference_words", "enhancement_rtf",

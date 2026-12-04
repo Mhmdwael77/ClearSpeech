@@ -164,6 +164,7 @@ class PairedComparison:
     relative_reduction: float
     relative_reduction_ci: tuple[float, float]
     p_system_not_better: float  # fraction of bootstrap samples with delta >= 0
+    p_two_sided: float = float("nan")  # 2 * min(P(delta >= 0), P(delta <= 0)), capped at 1
 
     def as_dict(self, prefix: str = "") -> dict:
         return {
@@ -176,6 +177,8 @@ class PairedComparison:
             f"{prefix}relative_wer_reduction_ci_low": self.relative_reduction_ci[0],
             f"{prefix}relative_wer_reduction_ci_high": self.relative_reduction_ci[1],
             f"{prefix}p_system_not_better": self.p_system_not_better,
+            f"{prefix}p_two_sided": self.p_two_sided,
+            f"{prefix}significant": bool(self.delta_ci[0] > 0 or self.delta_ci[1] < 0),
         }
 
 
@@ -209,4 +212,18 @@ def paired_bootstrap(
         relative_reduction=relative_reduction(base_wer, sys_wer),
         relative_reduction_ci=q(rel) if np.any(~np.isnan(rel)) else (float("nan"), float("nan")),
         p_system_not_better=float(np.mean(delta >= 0)),
+        p_two_sided=float(min(1.0, 2 * min(np.mean(delta >= 0), np.mean(delta <= 0)))),
     )
+
+
+def holm_adjust(pvalues: Sequence[float]) -> list[float]:
+    """Holm-Bonferroni adjusted p-values (family-wise error control), same order as the input."""
+    p = np.asarray(pvalues, float)
+    order = np.argsort(p)
+    m = len(p)
+    adj = np.empty(m)
+    running = 0.0
+    for rank, i in enumerate(order):
+        running = max(running, min(1.0, (m - rank) * p[i]))
+        adj[i] = running
+    return adj.tolist()
