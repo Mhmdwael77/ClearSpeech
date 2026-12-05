@@ -7,6 +7,8 @@ utterance_id,condition,flagged_methods
 4209036135299486004,snr0,deepfilternet2
 4391308039298130119,snr0,"none,resample_control,spectral_gating"
 9492441817749156909,snr0,deepfilternet2
+10138255891586291976,snr0,spectral_gating
 10658999085062446950,snr0,deepfilternet2
+13195930517966821322,clean,spectral_gating
 13195930517966821322,snr0,deepfilternet2
 14688233254948225386,snr0,"deepfilternet2,resample_control"

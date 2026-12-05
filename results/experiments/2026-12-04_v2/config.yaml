@@ -1,9 +1,9 @@
 seed: 0
 paths:
-  data_root: data
-  manifests: data/manifests/v2
-  mixtures: data/mixtures/v2
-  enhanced: data/enhanced
+  data_root: C:/ClearSpeechData
+  manifests: C:/ClearSpeechData/manifests/v2
+  mixtures: C:/ClearSpeechData/mixtures/v2
+  enhanced: C:/ClearSpeechData/enhanced
   results: results
 languages:
   en:
@@ -11,7 +11,7 @@ languages:
     whisper_language: en
     dev_split: dev-clean
     test_split: test-clean
-    source_root: data/eval_v2/LibriSpeech
+    source_root: C:/ClearSpeechData/eval_v2/LibriSpeech
     pilot_utterances_per_part: 200
     max_utterances_per_speaker: 10
   ar:
@@ -19,7 +19,7 @@ languages:
     whisper_language: ar
     dev_split: dev
     test_split: test
-    source_root: data/eval_v2/fleurs_ar_eg
+    source_root: C:/ClearSpeechData/eval_v2/fleurs_ar_eg
     common_voice_root: null
     pilot_utterances_per_part: 200
     max_utterances_per_speaker: 2
@@ -61,7 +61,7 @@ enhancement:
   - clearspeech_net_asr
   enhance_clean: true
   spectral_gating:
-    tuned_params_file: configs/tuned_spectral_gating.json
+    tuned_params_file: configs/tuned/v2/spectral_gating.json
     defaults:
       stationary: false
       prop_decrease: 1.0
@@ -139,8 +139,8 @@ enhancement:
     - 10
     - 0
 training:
-  en_root: data/train/LibriSpeech
-  ar_root: data/train/fleurs_ar_eg
+  en_root: C:/ClearSpeechData/train/LibriSpeech
+  ar_root: C:/ClearSpeechData/train/fleurs_ar_eg
   noise_files_per_category:
     background: 22
     other_noise: 160

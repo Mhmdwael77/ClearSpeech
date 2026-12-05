@@ -11,7 +11,7 @@ English and Arabic are reported separately (no pooled word counts). WER/CER are 
 | Method | Clean | 20 dB | 10 dB | 0 dB |
 |---|---|---|---|---|
 | No enhancement | 27.3 / 7.6 | 28.6 / 8.3 | 32.8 / 9.9 | 50.1 / 20.6 |
-| Spectral gating | 27.7 / 7.9<br>-1.5% [-4, +1] | 29.1 / 8.4<br>-1.9% [-5, +1] | 33.9 / 10.4<br>-3.4% [-6, -1] \* | 50.5 / 20.8<br>-1.0% [-3, +2] |
+| Spectral gating | 29.6 / 9.6<br>-8.8% [-25, +0] | 29.2 / 8.4<br>-2.2% [-5, +0] | 33.0 / 10.0<br>-0.7% [-3, +1] | 50.4 / 20.7<br>-0.6% [-6, +5] |
 | DeepFilterNet2 | 28.6 / 8.4<br>-4.8% [-8, -2] \* | 31.5 / 9.7<br>-10.3% [-15, -6] \*\* | 37.4 / 12.4<br>-14.0% [-19, -10] \*\* | 70.5 / 38.6<br>-40.8% [-57, -25] \*\* |
 | Resample-only control | 27.4 / 7.7<br>-0.7% [-2, +0] | 28.7 / 8.2<br>-0.5% [-2, +1] | 32.8 / 10.0<br>-0.1% [-2, +2] | 52.1 / 23.2<br>-4.2% [-11, +0] |
 | ClearSpeechNet (ours) | 27.3 / 7.5<br>+0.0% [-1, +1] | 28.2 / 8.2<br>+1.2% [-0, +3] | 32.7 / 9.8<br>+0.3% [-1, +2] | 48.8 / 19.4<br>+2.6% [-0, +7] |
@@ -28,25 +28,25 @@ Cells: WER / CER (%); for enhancers, relative WER change vs. no enhancement (+ =
 | clean | DeepFilterNet2 | 200 | 28.55% | 26.11% | 30.81% | 8.40% | 959 | 58 | 36 | 3688 | 0.098 | 0.261 |
 | clean | No enhancement | 200 | 27.25% | 25.16% | 29.28% | 7.64% | 924 | 48 | 33 | 3688 | 0.000 | 0.165 |
 | clean | Resample-only control | 200 | 27.44% | 25.39% | 29.46% | 7.70% | 931 | 47 | 34 | 3688 | 0.000 | 0.166 |
-| clean | Spectral gating | 200 | 27.66% | 25.50% | 29.77% | 7.91% | 935 | 47 | 38 | 3688 | 0.007 | 0.172 |
+| clean | Spectral gating | 200 | 29.64% | 25.72% | 35.35% | 9.63% | 933 | 49 | 111 | 3688 | 0.006 | 0.179 |
 | snr20 | ClearSpeechNet (ours) | 200 | 28.20% | 25.99% | 30.31% | 8.17% | 949 | 50 | 41 | 3688 | 0.004 | 0.170 |
 | snr20 | ClearSpeechNet-ASR (ours, v2) | 200 | 28.44% | 26.26% | 30.58% | 8.21% | 958 | 51 | 40 | 3688 | 0.004 | 0.170 |
 | snr20 | DeepFilterNet2 | 200 | 31.48% | 28.99% | 33.86% | 9.71% | 1030 | 84 | 47 | 3688 | 0.012 | 0.177 |
 | snr20 | No enhancement | 200 | 28.55% | 26.19% | 30.69% | 8.27% | 963 | 51 | 39 | 3688 | 0.000 | 0.165 |
 | snr20 | Resample-only control | 200 | 28.69% | 26.31% | 30.84% | 8.18% | 965 | 55 | 38 | 3688 | 0.000 | 0.166 |
-| snr20 | Spectral gating | 200 | 29.09% | 26.87% | 31.25% | 8.39% | 973 | 53 | 47 | 3688 | 0.007 | 0.172 |
+| snr20 | Spectral gating | 200 | 29.18% | 26.72% | 31.38% | 8.37% | 980 | 52 | 44 | 3688 | 0.006 | 0.177 |
 | snr10 | ClearSpeechNet (ours) | 200 | 32.67% | 30.27% | 34.97% | 9.76% | 1092 | 60 | 53 | 3688 | 0.004 | 0.172 |
 | snr10 | ClearSpeechNet-ASR (ours, v2) | 200 | 32.73% | 30.35% | 35.02% | 9.77% | 1095 | 58 | 54 | 3688 | 0.004 | 0.172 |
 | snr10 | DeepFilterNet2 | 200 | 37.36% | 34.81% | 39.90% | 12.42% | 1230 | 100 | 48 | 3688 | 0.012 | 0.178 |
 | snr10 | No enhancement | 200 | 32.78% | 30.48% | 35.09% | 9.89% | 1095 | 60 | 54 | 3688 | 0.000 | 0.166 |
 | snr10 | Resample-only control | 200 | 32.81% | 30.44% | 35.10% | 9.97% | 1091 | 61 | 58 | 3688 | 0.000 | 0.167 |
-| snr10 | Spectral gating | 200 | 33.89% | 31.48% | 36.31% | 10.39% | 1120 | 66 | 64 | 3688 | 0.007 | 0.173 |
+| snr10 | Spectral gating | 200 | 33.03% | 30.74% | 35.30% | 10.03% | 1093 | 69 | 56 | 3688 | 0.006 | 0.178 |
 | snr0 | ClearSpeechNet (ours) | 200 | 48.75% | 45.59% | 51.86% | 19.39% | 1623 | 95 | 80 | 3688 | 0.004 | 0.176 |
 | snr0 | ClearSpeechNet-ASR (ours, v2) | 200 | 49.05% | 45.89% | 52.34% | 19.41% | 1623 | 104 | 82 | 3688 | 0.004 | 0.176 |
 | snr0 | DeepFilterNet2 | 200 | 70.47% | 62.29% | 80.03% | 38.58% | 1844 | 300 | 455 | 3688 | 0.012 | 0.201 |
 | snr0 | No enhancement | 200 | 50.05% | 46.51% | 54.08% | 20.59% | 1628 | 96 | 122 | 3688 | 0.000 | 0.173 |
 | snr0 | Resample-only control | 200 | 52.14% | 48.02% | 57.48% | 23.23% | 1639 | 102 | 182 | 3688 | 0.000 | 0.178 |
-| snr0 | Spectral gating | 200 | 50.54% | 46.96% | 54.59% | 20.75% | 1661 | 85 | 118 | 3688 | 0.007 | 0.180 |
+| snr0 | Spectral gating | 200 | 50.35% | 46.55% | 54.44% | 20.65% | 1634 | 89 | 134 | 3688 | 0.006 | 0.185 |
 
 ### Enhancement vs. un-enhanced input (paired bootstrap)
 
@@ -56,29 +56,29 @@ Cells: WER / CER (%); for enhancers, relative WER change vs. no enhancement (+ =
 | clean | ClearSpeechNet-ASR (ours, v2) | 27.25% | 27.60% | -1.29% | -2.83% | 0.10% | 0.972 |
 | clean | DeepFilterNet2 | 27.25% | 28.55% | -4.78% | -8.45% | -1.63% | 0.998 |
 | clean | Resample-only control | 27.25% | 27.44% | -0.70% | -1.85% | 0.41% | 0.891 |
-| clean | Spectral gating | 27.25% | 27.66% | -1.49% | -4.00% | 0.85% | 0.900 |
+| clean | Spectral gating | 27.25% | 29.64% | -8.76% | -24.78% | 0.11% | 0.970 |
 | snr20 | ClearSpeechNet (ours) | 28.55% | 28.20% | 1.23% | -0.42% | 2.94% | 0.090 |
 | snr20 | ClearSpeechNet-ASR (ours, v2) | 28.55% | 28.44% | 0.38% | -1.34% | 1.83% | 0.355 |
 | snr20 | DeepFilterNet2 | 28.55% | 31.48% | -10.26% | -14.79% | -6.16% | 1.000 |
 | snr20 | Resample-only control | 28.55% | 28.69% | -0.47% | -2.12% | 0.89% | 0.773 |
-| snr20 | Spectral gating | 28.55% | 29.09% | -1.90% | -4.81% | 0.68% | 0.920 |
+| snr20 | Spectral gating | 28.55% | 29.18% | -2.18% | -4.53% | 0.19% | 0.972 |
 | snr10 | ClearSpeechNet (ours) | 32.78% | 32.67% | 0.33% | -1.26% | 1.96% | 0.351 |
 | snr10 | ClearSpeechNet-ASR (ours, v2) | 32.78% | 32.73% | 0.17% | -1.35% | 1.70% | 0.421 |
 | snr10 | DeepFilterNet2 | 32.78% | 37.36% | -13.98% | -18.83% | -9.60% | 1.000 |
 | snr10 | Resample-only control | 32.78% | 32.81% | -0.08% | -1.70% | 1.58% | 0.577 |
-| snr10 | Spectral gating | 32.78% | 33.89% | -3.39% | -6.05% | -0.90% | 0.997 |
+| snr10 | Spectral gating | 32.78% | 33.03% | -0.74% | -2.81% | 1.19% | 0.782 |
 | snr0 | ClearSpeechNet (ours) | 50.05% | 48.75% | 2.60% | -0.35% | 7.35% | 0.073 |
 | snr0 | ClearSpeechNet-ASR (ours, v2) | 50.05% | 49.05% | 2.00% | -0.91% | 6.90% | 0.216 |
 | snr0 | DeepFilterNet2 | 50.05% | 70.47% | -40.79% | -56.94% | -25.34% | 1.000 |
 | snr0 | Resample-only control | 50.05% | 52.14% | -4.17% | -10.55% | 0.00% | 0.978 |
-| snr0 | Spectral gating | 50.05% | 50.54% | -0.98% | -3.23% | 1.53% | 0.795 |
+| snr0 | Spectral gating | 50.05% | 50.35% | -0.60% | -6.38% | 4.54% | 0.581 |
 
 ### Insertions and hallucinations
 
 | Method | Clean | 20 dB | 10 dB | 0 dB |
 |---|---|---|---|---|
 | No enhancement | 0.89% (33; H=0) | 1.06% (39; H=0) | 1.46% (54; H=0) | 3.31% (122; H=1) |
-| Spectral gating | 1.03% (38; H=0)<br>+0.14 pp [-0.06, +0.34]; new H=0 | 1.27% (47; H=0)<br>+0.22 pp [+0.03, +0.44] \*; new H=0 | 1.74% (64; H=0)<br>+0.27 pp [+0.03, +0.53] \*; new H=0 | 3.20% (118; H=1)<br>-0.11 pp [-0.56, +0.32]; new H=0 |
+| Spectral gating | 3.01% (111; H=1)<br>+2.11 pp [-0.05, +6.39]; new H=1 | 1.19% (44; H=0)<br>+0.14 pp [+0.00, +0.30]; new H=0 | 1.52% (56; H=0)<br>+0.05 pp [-0.14, +0.27]; new H=0 | 3.63% (134; H=2)<br>+0.33 pp [-2.30, +3.26]; new H=1 |
 | DeepFilterNet2 | 0.98% (36; H=0)<br>+0.08 pp [-0.14, +0.31]; new H=0 | 1.27% (47; H=0)<br>+0.22 pp [-0.03, +0.53]; new H=0 | 1.30% (48; H=0)<br>-0.16 pp [-0.51, +0.17]; new H=0 | 12.34% (455; H=9)<br>+9.03 pp [+2.49, +16.87] \*\*; new H=9 |
 | Resample-only control | 0.92% (34; H=0)<br>+0.03 pp [-0.06, +0.13]; new H=0 | 1.03% (38; H=0)<br>-0.03 pp [-0.08, +0.00]; new H=0 | 1.57% (58; H=0)<br>+0.11 pp [-0.03, +0.26]; new H=0 | 4.93% (182; H=3)<br>+1.63 pp [-0.22, +4.68]; new H=2 |
 | ClearSpeechNet (ours) | 0.95% (35; H=0)<br>+0.05 pp [+0.00, +0.17]; new H=0 | 1.11% (41; H=0)<br>+0.05 pp [-0.08, +0.19]; new H=0 | 1.44% (53; H=0)<br>-0.03 pp [-0.24, +0.14]; new H=0 | 2.17% (80; H=0)<br>-1.14 pp [-2.97, -0.18] \*; new H=0 |
@@ -88,16 +88,16 @@ Cells: insertion rate = insertions / reference words (total insertions; H = utte
 
 ### Sensitivity: without hallucinated utterances
 
-Excluded 11 (utterance, condition) pairs flagged as hallucinated under any method (per condition: {'snr0': 11}); the same pairs are dropped for every method so the comparison stays paired. IDs in `ar_dev_sensitivity_excluded.csv`. The main table above (all utterances) is primary.
+Excluded 13 (utterance, condition) pairs flagged as hallucinated under any method (per condition: {'clean': 1, 'snr0': 12}); the same pairs are dropped for every method so the comparison stays paired. IDs in `ar_dev_sensitivity_excluded.csv`. The main table above (all utterances) is primary.
 
 | Method | Clean | 20 dB | 10 dB | 0 dB |
 |---|---|---|---|---|
-| No enhancement | 27.3 / 7.6 | 28.6 / 8.3 | 32.8 / 9.9 | 47.3 / 18.1 |
-| Spectral gating | 27.7 / 7.9<br>-1.5% [-4, +1] | 29.1 / 8.4<br>-1.9% [-5, +1] | 33.9 / 10.4<br>-3.4% [-6, -1] \* | 48.0 / 18.4<br>-1.5% [-4, +1] |
-| DeepFilterNet2 | 28.6 / 8.4<br>-4.8% [-8, -2] \* | 31.5 / 9.7<br>-10.3% [-15, -6] \*\* | 37.4 / 12.4<br>-14.0% [-19, -10] \*\* | 59.3 / 29.8<br>-25.2% [-30, -21] \*\* |
-| Resample-only control | 27.4 / 7.7<br>-0.7% [-2, +0] | 28.7 / 8.2<br>-0.5% [-2, +1] | 32.8 / 10.0<br>-0.1% [-2, +2] | 47.6 / 18.4<br>-0.5% [-2, +1] |
-| ClearSpeechNet (ours) | 27.3 / 7.5<br>+0.0% [-1, +1] | 28.2 / 8.2<br>+1.2% [-0, +3] | 32.7 / 9.8<br>+0.3% [-1, +2] | 47.1 / 18.4<br>+0.4% [-1, +2] |
-| ClearSpeechNet-ASR (ours, v2) | 27.6 / 7.7<br>-1.3% [-3, +0] | 28.4 / 8.2<br>+0.4% [-1, +2] | 32.7 / 9.8<br>+0.2% [-1, +2] | 47.4 / 18.4<br>-0.1% [-1, +1] |
+| No enhancement | 27.1 / 7.6 | 28.6 / 8.3 | 32.8 / 9.9 | 47.1 / 17.8 |
+| Spectral gating | 27.5 / 7.8<br>-1.2% [-3, +1] | 29.2 / 8.4<br>-2.2% [-5, +0] | 33.0 / 10.0<br>-0.7% [-3, +1] | 47.1 / 17.7<br>+0.0% [-2, +2] |
+| DeepFilterNet2 | 28.4 / 8.4<br>-4.7% [-9, -1] \* | 31.5 / 9.7<br>-10.3% [-15, -6] \*\* | 37.4 / 12.4<br>-14.0% [-19, -10] \*\* | 59.0 / 29.5<br>-25.2% [-30, -21] \*\* |
+| Resample-only control | 27.3 / 7.6<br>-0.7% [-2, +0] | 28.7 / 8.2<br>-0.5% [-2, +1] | 32.8 / 10.0<br>-0.1% [-2, +2] | 47.3 / 17.9<br>-0.5% [-2, +1] |
+| ClearSpeechNet (ours) | 27.1 / 7.5<br>+0.0% [-1, +1] | 28.2 / 8.2<br>+1.2% [-0, +3] | 32.7 / 9.8<br>+0.3% [-1, +2] | 46.9 / 18.1<br>+0.4% [-1, +2] |
+| ClearSpeechNet-ASR (ours, v2) | 27.5 / 7.7<br>-1.3% [-3, +0] | 28.4 / 8.2<br>+0.4% [-1, +2] | 32.7 / 9.8<br>+0.2% [-1, +2] | 47.2 / 18.1<br>-0.1% [-1, +1] |
 
 Cells: WER / CER (%); for enhancers, relative WER change vs. no enhancement (+ = fewer errors) with its paired-bootstrap 95% CI. \* = CI excludes 0; \*\* = also significant after Holm correction over all comparisons of this language and split.
 
@@ -109,7 +109,7 @@ Cells: WER / CER (%); for enhancers, relative WER change vs. no enhancement (+ =
 | ClearSpeechNet-ASR (ours, v2) | 0.17% | 2.00% | 1.08% | False |
 | DeepFilterNet2 | -13.98% | -40.79% | -27.38% | False |
 | Resample-only control | -0.08% | -4.17% | -2.13% | False |
-| Spectral gating | -3.39% | -0.98% | -2.18% | False |
+| Spectral gating | -0.74% | -0.60% | -0.67% | False |
 
 _Target is defined on the held-out test set; this is a development-set check._
 
@@ -122,37 +122,37 @@ _Target is defined on the held-out test set; this is a development-set check._
 | snr20 | background | DeepFilterNet2 | 100 | 30.72% | 9.88% |
 | snr20 | background | No enhancement | 100 | 28.96% | 8.50% |
 | snr20 | background | Resample-only control | 100 | 29.17% | 8.39% |
-| snr20 | background | Spectral gating | 100 | 28.53% | 8.22% |
+| snr20 | background | Spectral gating | 100 | 28.91% | 8.44% |
 | snr20 | other_noise | ClearSpeechNet (ours) | 100 | 27.80% | 7.93% |
 | snr20 | other_noise | ClearSpeechNet-ASR (ours, v2) | 100 | 28.19% | 8.01% |
 | snr20 | other_noise | DeepFilterNet2 | 100 | 32.27% | 9.53% |
 | snr20 | other_noise | No enhancement | 100 | 28.13% | 8.03% |
 | snr20 | other_noise | Resample-only control | 100 | 28.19% | 7.95% |
-| snr20 | other_noise | Spectral gating | 100 | 29.67% | 8.57% |
+| snr20 | other_noise | Spectral gating | 100 | 29.45% | 8.30% |
 | snr10 | background | ClearSpeechNet (ours) | 100 | 32.59% | 9.88% |
 | snr10 | background | ClearSpeechNet-ASR (ours, v2) | 100 | 32.32% | 9.81% |
 | snr10 | background | DeepFilterNet2 | 100 | 36.59% | 12.26% |
 | snr10 | background | No enhancement | 100 | 32.75% | 10.02% |
 | snr10 | background | Resample-only control | 100 | 32.59% | 10.12% |
-| snr10 | background | Spectral gating | 100 | 33.28% | 10.28% |
+| snr10 | background | Spectral gating | 100 | 33.23% | 10.28% |
 | snr10 | other_noise | ClearSpeechNet (ours) | 100 | 32.76% | 9.63% |
 | snr10 | other_noise | ClearSpeechNet-ASR (ours, v2) | 100 | 33.15% | 9.74% |
 | snr10 | other_noise | DeepFilterNet2 | 100 | 38.17% | 12.58% |
 | snr10 | other_noise | No enhancement | 100 | 32.82% | 9.75% |
 | snr10 | other_noise | Resample-only control | 100 | 33.04% | 9.81% |
-| snr10 | other_noise | Spectral gating | 100 | 34.53% | 10.49% |
+| snr10 | other_noise | Spectral gating | 100 | 32.82% | 9.76% |
 | snr0 | background | ClearSpeechNet (ours) | 100 | 47.73% | 18.70% |
 | snr0 | background | ClearSpeechNet-ASR (ours, v2) | 100 | 48.00% | 18.73% |
 | snr0 | background | DeepFilterNet2 | 100 | 68.27% | 35.94% |
 | snr0 | background | No enhancement | 100 | 48.32% | 18.68% |
 | snr0 | background | Resample-only control | 100 | 49.33% | 20.35% |
-| snr0 | background | Spectral gating | 100 | 47.68% | 18.39% |
+| snr0 | background | Spectral gating | 100 | 47.73% | 18.08% |
 | snr0 | other_noise | ClearSpeechNet (ours) | 100 | 49.81% | 20.10% |
 | snr0 | other_noise | ClearSpeechNet-ASR (ours, v2) | 100 | 50.14% | 20.11% |
 | snr0 | other_noise | DeepFilterNet2 | 100 | 72.75% | 41.28% |
 | snr0 | other_noise | No enhancement | 100 | 51.85% | 22.55% |
 | snr0 | other_noise | Resample-only control | 100 | 55.05% | 26.17% |
-| snr0 | other_noise | Spectral gating | 100 | 53.50% | 23.18% |
+| snr0 | other_noise | Spectral gating | 100 | 53.06% | 23.29% |
 
 ## Arabic - test (fleurs, 200 utterances)
 
@@ -163,7 +163,7 @@ _Target is defined on the held-out test set; this is a development-set check._
 | Method | Clean | 20 dB | 10 dB | 0 dB |
 |---|---|---|---|---|
 | No enhancement | 27.1 / 9.2 | 28.0 / 8.5 | 31.8 / 11.0 | 45.3 / 19.6 |
-| Spectral gating | 27.1 / 8.2<br>-0.2% [-4, +4] | 28.6 / 8.9<br>-2.0% [-5, +1] | 32.8 / 10.6<br>-3.1% [-6, -0] \* | 46.1 / 19.0<br>-1.7% [-5, +2] |
+| Spectral gating | 26.5 / 8.0<br>+2.0% [-1, +5] | 29.0 / 9.6<br>-3.4% [-12, +2] | 31.7 / 10.1<br>+0.3% [-2, +3] | 44.6 / 19.8<br>+1.6% [-2, +5] |
 | DeepFilterNet2 | 27.1 / 9.2<br>-0.1% [-3, +3] | 29.0 / 9.2<br>-3.6% [-9, +1] | 34.6 / 11.7<br>-8.7% [-13, -4] \*\* | 67.5 / 36.8<br>-48.8% [-70, -29] \*\* |
 | Resample-only control | 26.5 / 8.9<br>+2.3% [+0, +5] \* | 27.9 / 8.5<br>+0.3% [-1, +2] | 31.4 / 10.9<br>+1.3% [-1, +3] | 44.9 / 20.5<br>+1.0% [-1, +3] |
 | ClearSpeechNet (ours) | 26.6 / 8.0<br>+1.8% [-1, +5] | 28.2 / 8.5<br>-0.6% [-2, +1] | 32.2 / 11.4<br>-1.2% [-4, +1] | 45.6 / 21.2<br>-0.6% [-5, +3] |
@@ -180,25 +180,25 @@ Cells: WER / CER (%); for enhancers, relative WER change vs. no enhancement (+ =
 | clean | DeepFilterNet2 | 200 | 27.09% | 24.62% | 29.47% | 9.18% | 911 | 56 | 46 | 3739 | 0.097 | 0.265 |
 | clean | No enhancement | 200 | 27.07% | 24.60% | 29.45% | 9.15% | 907 | 56 | 49 | 3739 | 0.000 | 0.172 |
 | clean | Resample-only control | 200 | 26.45% | 24.10% | 28.75% | 8.95% | 887 | 55 | 47 | 3739 | 0.000 | 0.170 |
-| clean | Spectral gating | 200 | 27.12% | 24.69% | 29.40% | 8.21% | 919 | 41 | 54 | 3739 | 0.006 | 0.177 |
+| clean | Spectral gating | 200 | 26.53% | 24.17% | 28.85% | 7.98% | 900 | 42 | 50 | 3739 | 0.006 | 0.178 |
 | snr20 | ClearSpeechNet (ours) | 200 | 28.19% | 25.91% | 30.40% | 8.55% | 944 | 49 | 61 | 3739 | 0.005 | 0.174 |
 | snr20 | ClearSpeechNet-ASR (ours, v2) | 200 | 28.24% | 25.98% | 30.48% | 8.59% | 944 | 50 | 62 | 3739 | 0.005 | 0.173 |
 | snr20 | DeepFilterNet2 | 200 | 29.05% | 26.64% | 31.58% | 9.23% | 969 | 56 | 61 | 3739 | 0.013 | 0.180 |
 | snr20 | No enhancement | 200 | 28.03% | 25.77% | 30.26% | 8.53% | 942 | 47 | 59 | 3739 | 0.000 | 0.170 |
 | snr20 | Resample-only control | 200 | 27.95% | 25.62% | 30.23% | 8.55% | 936 | 48 | 61 | 3739 | 0.000 | 0.169 |
-| snr20 | Spectral gating | 200 | 28.59% | 26.21% | 31.07% | 8.90% | 966 | 45 | 58 | 3739 | 0.006 | 0.177 |
+| snr20 | Spectral gating | 200 | 28.99% | 25.96% | 32.78% | 9.63% | 941 | 46 | 97 | 3739 | 0.006 | 0.181 |
 | snr10 | ClearSpeechNet (ours) | 200 | 32.20% | 29.51% | 35.22% | 11.45% | 1062 | 75 | 67 | 3739 | 0.005 | 0.179 |
 | snr10 | ClearSpeechNet-ASR (ours, v2) | 200 | 32.39% | 29.84% | 35.20% | 11.42% | 1069 | 76 | 66 | 3739 | 0.005 | 0.178 |
 | snr10 | DeepFilterNet2 | 200 | 34.58% | 32.06% | 37.30% | 11.74% | 1148 | 72 | 73 | 3739 | 0.013 | 0.180 |
 | snr10 | No enhancement | 200 | 31.83% | 29.35% | 34.48% | 10.99% | 1056 | 66 | 68 | 3739 | 0.000 | 0.174 |
 | snr10 | Resample-only control | 200 | 31.43% | 28.96% | 34.14% | 10.89% | 1039 | 70 | 66 | 3739 | 0.000 | 0.172 |
-| snr10 | Spectral gating | 200 | 32.82% | 30.26% | 35.41% | 10.55% | 1110 | 53 | 64 | 3739 | 0.006 | 0.178 |
+| snr10 | Spectral gating | 200 | 31.75% | 29.15% | 34.59% | 10.11% | 1071 | 49 | 67 | 3739 | 0.006 | 0.179 |
 | snr0 | ClearSpeechNet (ours) | 200 | 45.60% | 41.94% | 49.71% | 21.19% | 1496 | 87 | 122 | 3739 | 0.005 | 0.189 |
 | snr0 | ClearSpeechNet-ASR (ours, v2) | 200 | 45.31% | 41.55% | 49.43% | 21.11% | 1486 | 88 | 120 | 3739 | 0.005 | 0.187 |
 | snr0 | DeepFilterNet2 | 200 | 67.48% | 56.48% | 79.03% | 36.82% | 1658 | 163 | 702 | 3739 | 0.013 | 0.211 |
 | snr0 | No enhancement | 200 | 45.33% | 41.54% | 49.27% | 19.61% | 1480 | 90 | 125 | 3739 | 0.000 | 0.183 |
 | snr0 | Resample-only control | 200 | 44.88% | 41.20% | 48.68% | 20.52% | 1466 | 88 | 124 | 3739 | 0.000 | 0.182 |
-| snr0 | Spectral gating | 200 | 46.11% | 42.64% | 49.73% | 18.98% | 1524 | 84 | 116 | 3739 | 0.006 | 0.185 |
+| snr0 | Spectral gating | 200 | 44.61% | 41.26% | 48.15% | 19.81% | 1473 | 94 | 101 | 3739 | 0.006 | 0.190 |
 
 ### Enhancement vs. un-enhanced input (paired bootstrap)
 
@@ -208,29 +208,29 @@ Cells: WER / CER (%); for enhancers, relative WER change vs. no enhancement (+ =
 | clean | ClearSpeechNet-ASR (ours, v2) | 27.07% | 26.29% | 2.87% | 0.10% | 6.41% | 0.023 |
 | clean | DeepFilterNet2 | 27.07% | 27.09% | -0.10% | -3.42% | 2.95% | 0.545 |
 | clean | Resample-only control | 27.07% | 26.45% | 2.27% | 0.21% | 4.74% | 0.020 |
-| clean | Spectral gating | 27.07% | 27.12% | -0.20% | -3.53% | 3.57% | 0.549 |
+| clean | Spectral gating | 27.07% | 26.53% | 1.98% | -0.83% | 5.14% | 0.090 |
 | snr20 | ClearSpeechNet (ours) | 28.03% | 28.19% | -0.57% | -2.46% | 1.25% | 0.736 |
 | snr20 | ClearSpeechNet-ASR (ours, v2) | 28.03% | 28.24% | -0.76% | -2.80% | 1.26% | 0.780 |
 | snr20 | DeepFilterNet2 | 28.03% | 29.05% | -3.63% | -8.83% | 0.65% | 0.951 |
 | snr20 | Resample-only control | 28.03% | 27.95% | 0.29% | -1.23% | 1.77% | 0.389 |
-| snr20 | Spectral gating | 28.03% | 28.59% | -2.00% | -4.76% | 0.93% | 0.915 |
+| snr20 | Spectral gating | 28.03% | 28.99% | -3.44% | -11.63% | 1.66% | 0.814 |
 | snr10 | ClearSpeechNet (ours) | 31.83% | 32.20% | -1.18% | -4.10% | 1.17% | 0.822 |
 | snr10 | ClearSpeechNet-ASR (ours, v2) | 31.83% | 32.39% | -1.76% | -3.52% | -0.08% | 0.984 |
 | snr10 | DeepFilterNet2 | 31.83% | 34.58% | -8.66% | -13.30% | -4.31% | 1.000 |
 | snr10 | Resample-only control | 31.83% | 31.43% | 1.26% | -0.58% | 2.99% | 0.091 |
-| snr10 | Spectral gating | 31.83% | 32.82% | -3.11% | -5.91% | -0.28% | 0.984 |
+| snr10 | Spectral gating | 31.83% | 31.75% | 0.25% | -2.14% | 2.90% | 0.439 |
 | snr0 | ClearSpeechNet (ours) | 45.33% | 45.60% | -0.59% | -4.93% | 3.33% | 0.630 |
 | snr0 | ClearSpeechNet-ASR (ours, v2) | 45.33% | 45.31% | 0.06% | -4.42% | 4.00% | 0.505 |
 | snr0 | DeepFilterNet2 | 45.33% | 67.48% | -48.85% | -69.69% | -29.38% | 1.000 |
 | snr0 | Resample-only control | 45.33% | 44.88% | 1.00% | -0.53% | 2.54% | 0.108 |
-| snr0 | Spectral gating | 45.33% | 46.11% | -1.71% | -5.21% | 2.08% | 0.834 |
+| snr0 | Spectral gating | 45.33% | 44.61% | 1.59% | -1.62% | 5.11% | 0.218 |
 
 ### Insertions and hallucinations
 
 | Method | Clean | 20 dB | 10 dB | 0 dB |
 |---|---|---|---|---|
 | No enhancement | 1.31% (49; H=0) | 1.58% (59; H=0) | 1.82% (68; H=0) | 3.34% (125; H=2) |
-| Spectral gating | 1.44% (54; H=0)<br>+0.13 pp [-0.03, +0.31]; new H=0 | 1.55% (58; H=0)<br>-0.03 pp [-0.26, +0.16]; new H=0 | 1.71% (64; H=0)<br>-0.11 pp [-0.35, +0.11]; new H=0 | 3.10% (116; H=1)<br>-0.24 pp [-1.78, +0.82]; new H=0 |
+| Spectral gating | 1.34% (50; H=0)<br>+0.03 pp [-0.08, +0.14]; new H=0 | 2.59% (97; H=1)<br>+1.02 pp [-0.08, +3.23]; new H=1 | 1.79% (67; H=0)<br>-0.03 pp [-0.32, +0.31]; new H=0 | 2.70% (101; H=0)<br>-0.64 pp [-2.26, +0.38]; new H=0 |
 | DeepFilterNet2 | 1.23% (46; H=0)<br>-0.08 pp [-0.34, +0.18]; new H=0 | 1.63% (61; H=1)<br>+0.05 pp [-0.38, +0.61]; new H=1 | 1.95% (73; H=0)<br>+0.13 pp [-0.21, +0.48]; new H=0 | 18.78% (702; H=12)<br>+15.43 pp [+7.04, +24.87] \*\*; new H=11 |
 | Resample-only control | 1.26% (47; H=0)<br>-0.05 pp [-0.20, +0.05]; new H=0 | 1.63% (61; H=0)<br>+0.05 pp [-0.11, +0.22]; new H=0 | 1.77% (66; H=0)<br>-0.05 pp [-0.17, +0.06]; new H=0 | 3.32% (124; H=1)<br>-0.03 pp [-0.40, +0.35]; new H=0 |
 | ClearSpeechNet (ours) | 1.34% (50; H=0)<br>+0.03 pp [-0.08, +0.14]; new H=0 | 1.63% (61; H=0)<br>+0.05 pp [-0.11, +0.21]; new H=0 | 1.79% (67; H=1)<br>-0.03 pp [-0.21, +0.17]; new H=1 | 3.26% (122; H=2)<br>-0.08 pp [-1.62, +1.45]; new H=1 |
@@ -240,16 +240,16 @@ Cells: insertion rate = insertions / reference words (total insertions; H = utte
 
 ### Sensitivity: without hallucinated utterances
 
-Excluded 16 (utterance, condition) pairs flagged as hallucinated under any method (per condition: {'snr20': 1, 'snr10': 1, 'snr0': 14}); the same pairs are dropped for every method so the comparison stays paired. IDs in `ar_test_sensitivity_excluded.csv`. The main table above (all utterances) is primary.
+Excluded 17 (utterance, condition) pairs flagged as hallucinated under any method (per condition: {'snr20': 2, 'snr10': 1, 'snr0': 14}); the same pairs are dropped for every method so the comparison stays paired. IDs in `ar_test_sensitivity_excluded.csv`. The main table above (all utterances) is primary.
 
 | Method | Clean | 20 dB | 10 dB | 0 dB |
 |---|---|---|---|---|
-| No enhancement | 27.1 / 9.2 | 28.0 / 8.5 | 31.6 / 10.9 | 42.4 / 16.4 |
-| Spectral gating | 27.1 / 8.2<br>-0.2% [-4, +4] | 28.6 / 8.9<br>-2.1% [-5, +1] | 32.6 / 10.4<br>-2.9% [-6, +0] | 43.6 / 16.5<br>-2.8% [-5, -0] \* |
-| DeepFilterNet2 | 27.1 / 9.2<br>-0.1% [-3, +3] | 28.5 / 9.0<br>-1.7% [-5, +2] | 34.3 / 11.6<br>-8.5% [-13, -4] \*\* | 48.9 / 22.7<br>-15.2% [-20, -10] \*\* |
-| Resample-only control | 26.5 / 8.9<br>+2.3% [+0, +5] \* | 27.9 / 8.5<br>+0.3% [-1, +2] | 31.2 / 10.8<br>+1.3% [-1, +3] | 42.2 / 17.6<br>+0.5% [-1, +2] |
-| ClearSpeechNet (ours) | 26.6 / 8.0<br>+1.8% [-1, +5] | 28.1 / 8.5<br>-0.6% [-3, +1] | 31.7 / 11.1<br>-0.2% [-2, +2] | 42.7 / 17.7<br>-0.7% [-2, +1] |
-| ClearSpeechNet-ASR (ours, v2) | 26.3 / 8.0<br>+2.9% [+0, +6] \* | 28.2 / 8.5<br>-0.8% [-3, +1] | 32.1 / 11.3<br>-1.4% [-3, +0] | 42.6 / 17.7<br>-0.3% [-2, +1] |
+| No enhancement | 27.1 / 9.2 | 27.8 / 8.5 | 31.6 / 10.9 | 42.4 / 16.4 |
+| Spectral gating | 26.5 / 8.0<br>+2.0% [-1, +5] | 27.8 / 8.5<br>+0.0% [-2, +2] | 31.5 / 10.0<br>+0.3% [-2, +3] | 42.4 / 17.6<br>-0.1% [-2, +2] |
+| DeepFilterNet2 | 27.1 / 9.2<br>-0.1% [-3, +3] | 28.4 / 9.0<br>-1.8% [-5, +2] | 34.3 / 11.6<br>-8.5% [-13, -4] \*\* | 48.9 / 22.7<br>-15.2% [-20, -10] \*\* |
+| Resample-only control | 26.5 / 8.9<br>+2.3% [+0, +5] \* | 27.8 / 8.5<br>+0.3% [-1, +2] | 31.2 / 10.8<br>+1.3% [-1, +3] | 42.2 / 17.6<br>+0.5% [-1, +2] |
+| ClearSpeechNet (ours) | 26.6 / 8.0<br>+1.8% [-1, +5] | 28.0 / 8.5<br>-0.6% [-2, +1] | 31.7 / 11.1<br>-0.2% [-2, +2] | 42.7 / 17.7<br>-0.7% [-2, +1] |
+| ClearSpeechNet-ASR (ours, v2) | 26.3 / 8.0<br>+2.9% [+0, +6] \* | 28.1 / 8.5<br>-0.8% [-3, +1] | 32.1 / 11.3<br>-1.4% [-3, +0] | 42.6 / 17.7<br>-0.3% [-2, +1] |
 
 Cells: WER / CER (%); for enhancers, relative WER change vs. no enhancement (+ = fewer errors) with its paired-bootstrap 95% CI. \* = CI excludes 0; \*\* = also significant after Holm correction over all comparisons of this language and split.
 
@@ -261,7 +261,7 @@ Cells: WER / CER (%); for enhancers, relative WER change vs. no enhancement (+ =
 | ClearSpeechNet-ASR (ours, v2) | -1.76% | 0.06% | -0.85% | False |
 | DeepFilterNet2 | -8.66% | -48.85% | -28.75% | False |
 | Resample-only control | 1.26% | 1.00% | 1.13% | False |
-| Spectral gating | -3.11% | -1.71% | -2.41% | False |
+| Spectral gating | 0.25% | 1.59% | 0.92% | False |
 
 ### By noise category
 
@@ -272,37 +272,37 @@ Cells: WER / CER (%); for enhancers, relative WER change vs. no enhancement (+ =
 | snr20 | background | DeepFilterNet2 | 100 | 27.68% | 8.41% |
 | snr20 | background | No enhancement | 100 | 27.04% | 7.94% |
 | snr20 | background | Resample-only control | 100 | 26.88% | 8.00% |
-| snr20 | background | Spectral gating | 100 | 27.73% | 8.40% |
+| snr20 | background | Spectral gating | 100 | 28.94% | 10.12% |
 | snr20 | other_noise | ClearSpeechNet (ours) | 100 | 29.59% | 9.25% |
 | snr20 | other_noise | ClearSpeechNet-ASR (ours, v2) | 100 | 29.64% | 9.29% |
 | snr20 | other_noise | DeepFilterNet2 | 100 | 30.46% | 10.08% |
 | snr20 | other_noise | No enhancement | 100 | 29.04% | 9.13% |
 | snr20 | other_noise | Resample-only control | 100 | 29.04% | 9.11% |
-| snr20 | other_noise | Spectral gating | 100 | 29.48% | 9.41% |
+| snr20 | other_noise | Spectral gating | 100 | 29.04% | 9.11% |
 | snr10 | background | ClearSpeechNet (ours) | 100 | 30.79% | 11.69% |
 | snr10 | background | ClearSpeechNet-ASR (ours, v2) | 100 | 31.15% | 11.86% |
 | snr10 | background | DeepFilterNet2 | 100 | 32.58% | 10.40% |
 | snr10 | background | No enhancement | 100 | 30.31% | 11.14% |
 | snr10 | background | Resample-only control | 100 | 30.31% | 11.20% |
-| snr10 | background | Spectral gating | 100 | 31.42% | 9.75% |
+| snr10 | background | Spectral gating | 100 | 30.10% | 9.30% |
 | snr10 | other_noise | ClearSpeechNet (ours) | 100 | 33.66% | 11.20% |
 | snr10 | other_noise | ClearSpeechNet-ASR (ours, v2) | 100 | 33.66% | 10.96% |
 | snr10 | other_noise | DeepFilterNet2 | 100 | 36.64% | 13.12% |
 | snr10 | other_noise | No enhancement | 100 | 33.39% | 10.84% |
 | snr10 | other_noise | Resample-only control | 100 | 32.57% | 10.58% |
-| snr10 | other_noise | Spectral gating | 100 | 34.26% | 11.37% |
+| snr10 | other_noise | Spectral gating | 100 | 33.44% | 10.94% |
 | snr0 | background | ClearSpeechNet (ours) | 100 | 39.85% | 16.37% |
 | snr0 | background | ClearSpeechNet-ASR (ours, v2) | 100 | 39.22% | 16.13% |
 | snr0 | background | DeepFilterNet2 | 100 | 52.24% | 25.13% |
 | snr0 | background | No enhancement | 100 | 39.27% | 16.22% |
 | snr0 | background | Resample-only control | 100 | 39.80% | 16.35% |
-| snr0 | background | Spectral gating | 100 | 40.06% | 16.15% |
+| snr0 | background | Spectral gating | 100 | 39.33% | 16.14% |
 | snr0 | other_noise | ClearSpeechNet (ours) | 100 | 51.52% | 26.13% |
 | snr0 | other_noise | ClearSpeechNet-ASR (ours, v2) | 100 | 51.57% | 26.22% |
 | snr0 | other_noise | DeepFilterNet2 | 100 | 83.17% | 48.86% |
 | snr0 | other_noise | No enhancement | 100 | 51.57% | 23.09% |
 | snr0 | other_noise | Resample-only control | 100 | 50.11% | 24.82% |
-| snr0 | other_noise | Spectral gating | 100 | 52.33% | 21.89% |
+| snr0 | other_noise | Spectral gating | 100 | 50.05% | 23.58% |
 
 ## English - dev (librispeech, 200 utterances)
 
