@@ -41,6 +41,10 @@
       "timestamp": "2026-12-04T20:53:15"
     },
     "ar": {
+      "baseline_no_enhancement_dev_wer": {
+        "dev_wer": 0.41418112798264645,
+        "n_rows": 400
+      },
       "tuned_on_part": "dev",
       "objective": "corpus WER over ['snr10', 'snr0']",
       "best_params": {
@@ -75,10 +79,24 @@
           },
           "dev_wer": 0.40713123644251625,
           "n_rows": 400
+        },
+        {
+          "params": {
+            "mask_floor": 0.9
+          },
+          "dev_wer": 0.41146963123644253,
+          "n_rows": 400
+        },
+        {
+          "params": {
+            "mask_floor": 1.0
+          },
+          "dev_wer": 0.4140455531453362,
+          "n_rows": 400
         }
       ],
       "checkpoint": "models/clearspeech_net/best.pt",
-      "timestamp": "2026-12-04T21:49:19"
+      "timestamp": "2026-12-05T01:40:57"
     }
   }
 }
