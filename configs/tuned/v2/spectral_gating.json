@@ -1,0 +1,124 @@
+{
+  "languages": {
+    "en": {
+      "tuned_on_part": "dev",
+      "objective": "corpus WER over ['snr10', 'snr0']",
+      "best_params": {
+        "prop_decrease": 0.5,
+        "stationary": true
+      },
+      "best_dev_wer": 0.10596352883193691,
+      "trials": [
+        {
+          "params": {
+            "prop_decrease": 0.5,
+            "stationary": false
+          },
+          "dev_wer": 0.10657959586002957,
+          "n_rows": 400
+        },
+        {
+          "params": {
+            "prop_decrease": 0.5,
+            "stationary": true
+          },
+          "dev_wer": 0.10596352883193691,
+          "n_rows": 400
+        },
+        {
+          "params": {
+            "prop_decrease": 0.75,
+            "stationary": false
+          },
+          "dev_wer": 0.10842779694430754,
+          "n_rows": 400
+        },
+        {
+          "params": {
+            "prop_decrease": 0.75,
+            "stationary": true
+          },
+          "dev_wer": 0.10608674223755545,
+          "n_rows": 400
+        },
+        {
+          "params": {
+            "prop_decrease": 1.0,
+            "stationary": false
+          },
+          "dev_wer": 0.18913257762444555,
+          "n_rows": 400
+        },
+        {
+          "params": {
+            "prop_decrease": 1.0,
+            "stationary": true
+          },
+          "dev_wer": 0.21759487432232627,
+          "n_rows": 400
+        }
+      ],
+      "timestamp": "2026-12-05T13:22:04"
+    },
+    "ar": {
+      "tuned_on_part": "dev",
+      "objective": "corpus WER over ['snr10', 'snr0']",
+      "best_params": {
+        "prop_decrease": 0.5,
+        "stationary": true
+      },
+      "best_dev_wer": 0.4168926247288503,
+      "trials": [
+        {
+          "params": {
+            "prop_decrease": 0.5,
+            "stationary": false
+          },
+          "dev_wer": 0.41729934924078094,
+          "n_rows": 400
+        },
+        {
+          "params": {
+            "prop_decrease": 0.5,
+            "stationary": true
+          },
+          "dev_wer": 0.4168926247288503,
+          "n_rows": 400
+        },
+        {
+          "params": {
+            "prop_decrease": 0.75,
+            "stationary": false
+          },
+          "dev_wer": 0.42218004338394793,
+          "n_rows": 400
+        },
+        {
+          "params": {
+            "prop_decrease": 0.75,
+            "stationary": true
+          },
+          "dev_wer": 0.41919739696312364,
+          "n_rows": 400
+        },
+        {
+          "params": {
+            "prop_decrease": 1.0,
+            "stationary": false
+          },
+          "dev_wer": 0.6170010845986985,
+          "n_rows": 400
+        },
+        {
+          "params": {
+            "prop_decrease": 1.0,
+            "stationary": true
+          },
+          "dev_wer": 0.6255422993492408,
+          "n_rows": 400
+        }
+      ],
+      "timestamp": "2026-12-05T14:42:49"
+    }
+  }
+}
