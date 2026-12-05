@@ -1,0 +1,3 @@
+utterance_id,condition,flagged_methods
+2428-83699-0006,clean,"clearspeech_net,spectral_gating"
+422-122949-0012,clean,deepfilternet2

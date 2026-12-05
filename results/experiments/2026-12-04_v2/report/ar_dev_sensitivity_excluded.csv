@@ -1,0 +1,12 @@
+utterance_id,condition,flagged_methods
+1209317508727391337,snr0,resample_control
+1320972637525008703,snr0,deepfilternet2
+3017917594615145337,snr0,deepfilternet2
+3302692296406957463,snr0,deepfilternet2
+4063896347295504811,snr0,deepfilternet2
+4209036135299486004,snr0,deepfilternet2
+4391308039298130119,snr0,"none,resample_control,spectral_gating"
+9492441817749156909,snr0,deepfilternet2
+10658999085062446950,snr0,deepfilternet2
+13195930517966821322,snr0,deepfilternet2
+14688233254948225386,snr0,"deepfilternet2,resample_control"

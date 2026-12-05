@@ -152,3 +152,24 @@ def test_main_table_marks(tmp_path):
     mt = main_table(summ, comp)
     md = _main_table_md(mt)
     assert "DeepFilterNet2" in md and "No enhancement" in md and "[" in md
+
+
+def test_hallucination_flags_and_insertion_table():
+    import pandas as pd
+    from src.report import hallucination_flags, insertion_table, max_consecutive_repeats, sensitivity_exclusions
+
+    assert max_consecutive_repeats("a b a b a b a b") == 4 and max_consecutive_repeats("a b c d") == 1
+    rows = []
+    for u in range(6):
+        for m in ("none", "x"):
+            loop = m == "x" and u == 0
+            rows.append({"utterance_id": f"u{u}", "condition": "snr0", "method": m, "reference_word_count": 10,
+                         "insertions": 12 if loop else 0, "language": "en",
+                         "predicted_normalized": "yes " * 8 if loop else "one two three"})
+    df = pd.DataFrame(rows)
+    assert hallucination_flags(df).sum() == 1
+    it = insertion_table(df, 200, 0.95, 0).set_index("method")
+    assert it.loc["x", "n_hallucinated"] == 1 and it.loc["x", "n_new_hallucinated"] == 1
+    assert it.loc["x", "delta_insertion_rate"] == 12 / 60 and it.loc["none", "insertion_rate"] == 0
+    ex = sensitivity_exclusions(df)
+    assert ex.to_dict("records") == [{"utterance_id": "u0", "condition": "snr0", "flagged_methods": "x"}]

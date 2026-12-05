@@ -140,6 +140,103 @@ def _main_table_md(mt: pd.DataFrame) -> str:
     return "\n".join(lines)
 
 
+# ----------------------------------------------------------------------------- hallucinations / insertions
+# A-priori rule (fixed before looking at per-method results): an utterance transcript is flagged as a
+# hallucination when it contains a repetition loop (an n-gram, n = 1..4, repeated >= 4 times in a row)
+# OR it has a runaway insertion count (>= 10 insertions and >= 50% of the reference word count).
+LOOP_MIN_REPEATS, LOOP_MAX_N = 4, 4
+RUNAWAY_MIN_INS, RUNAWAY_MIN_FRAC = 10, 0.5
+
+
+def max_consecutive_repeats(text, max_n: int = LOOP_MAX_N) -> int:
+    """Longest run of one n-gram (n <= max_n) repeated back to back, in words."""
+    w = str(text if isinstance(text, str) else "").split()
+    best = 1 if w else 0
+    for n in range(1, max_n + 1):
+        i = 0
+        while i + 2 * n <= len(w):
+            reps = 1
+            while i + (reps + 1) * n <= len(w) and w[i + reps * n: i + (reps + 1) * n] == w[i: i + n]:
+                reps += 1
+            best = max(best, reps)
+            i += 1
+    return best
+
+
+def hallucination_flags(df: pd.DataFrame) -> pd.Series:
+    text = df["predicted_normalized"] if "predicted_normalized" in df else pd.Series("", index=df.index)
+    loop = text.map(max_consecutive_repeats) >= LOOP_MIN_REPEATS
+    runaway = (df["insertions"] >= RUNAWAY_MIN_INS) & (df["insertions"] >= RUNAWAY_MIN_FRAC * df["reference_word_count"])
+    return loop | runaway
+
+
+def insertion_table(df: pd.DataFrame, n_boot: int, conf: float, seed: int) -> pd.DataFrame:
+    """Per condition x method: insertion rate (insertions / reference words), flagged hallucinations, and the
+    paired-bootstrap change in insertion rate vs. no enhancement (+ = more insertions), Holm-corrected."""
+    df = df.copy()
+    df["hallucination"] = hallucination_flags(df)
+    rows = []
+    for cond, gc in df.groupby("condition", observed=True):
+        base = gc[gc.method == "none"].set_index("utterance_id")
+        for method, gm in gc.groupby("method"):
+            s = gm.set_index("utterance_id")
+            row = {"condition": cond, "method": method, "n_utterances": len(s),
+                   "insertions": int(s.insertions.sum()), "reference_words": int(s.reference_word_count.sum()),
+                   "insertion_rate": s.insertions.sum() / s.reference_word_count.sum(),
+                   "n_hallucinated": int(s.hallucination.sum())}
+            common = base.index.intersection(s.index)
+            if method != "none" and len(common):
+                b, x = base.loc[common], s.loc[common]
+                pc = paired_bootstrap(b.insertions, x.insertions, b.reference_word_count, n_boot, conf, seed)
+                row.update({"n_new_hallucinated": int((x.hallucination & ~b.hallucination).sum()),
+                            "n_hallucination_removed": int((b.hallucination & ~x.hallucination).sum()),
+                            "delta_insertion_rate": pc.delta_wer, "delta_insertion_rate_ci_low": pc.delta_ci[0],
+                            "delta_insertion_rate_ci_high": pc.delta_ci[1], "p_two_sided": pc.p_two_sided,
+                            "significant": bool(pc.delta_ci[0] > 0 or pc.delta_ci[1] < 0)})
+            rows.append(row)
+    out = pd.DataFrame(rows)
+    mask = out["method"] != "none"
+    if mask.any():
+        out.loc[mask, "p_holm"] = holm_adjust(out.loc[mask, "p_two_sided"])
+        out.loc[mask, "significant_holm"] = out.loc[mask, "p_holm"] < (1 - conf)
+    return out
+
+
+def _insertion_md(it: pd.DataFrame) -> str:
+    conds = [c for c in CONDITION_ORDER if c in set(it.condition.astype(str))]
+    head = "| Method | " + " | ".join("Clean" if c == "clean" else c.replace("snr", "") + " dB" for c in conds) + " |"
+    lines = [head, "|" + "---|" * (len(conds) + 1)]
+    for m in [m for m in METHOD_ORDER if m in set(it.method)]:
+        cells = []
+        for c in conds:
+            r = it[(it.method == m) & (it.condition.astype(str) == c)]
+            if r.empty:
+                cells.append("")
+                continue
+            r = r.iloc[0]
+            cell = f"{r.insertion_rate * 100:.2f}% ({int(r.insertions)}; H={int(r.n_hallucinated)})"
+            if m != "none" and pd.notna(r.get("delta_insertion_rate")):
+                holm = r.get("significant_holm")
+                mark = r" \*\*" if (pd.notna(holm) and bool(holm)) else (r" \*" if r.significant else "")
+                cell += (f"<br>{r.delta_insertion_rate * 100:+.2f} pp [{r.delta_insertion_rate_ci_low * 100:+.2f}, "
+                         f"{r.delta_insertion_rate_ci_high * 100:+.2f}]{mark}; new H={int(r.n_new_hallucinated)}")
+            cells.append(cell)
+        lines.append(f"| {METHOD_LABELS.get(m, m)} | " + " | ".join(cells) + " |")
+    lines += ["", "Cells: insertion rate = insertions / reference words (total insertions; H = utterances flagged as "
+              "hallucinated: an n-gram (n <= 4) repeated >= 4 times in a row, or >= 10 insertions and >= 50% of the "
+              "reference length). For enhancers: change in insertion rate vs. no enhancement in percentage points "
+              r"(+ = more insertions) with paired-bootstrap 95% CI; \* = CI excludes 0; \*\* = Holm-significant; "
+              "new H = utterances hallucinated with the enhancer but not without it."]
+    return "\n".join(lines)
+
+
+def sensitivity_exclusions(df: pd.DataFrame) -> pd.DataFrame:
+    """(utterance, condition) pairs flagged as hallucinated under ANY method; dropped for every method."""
+    flagged = df[hallucination_flags(df)]
+    return (flagged.groupby(["utterance_id", "condition"], observed=True)["method"]
+            .apply(lambda m: ",".join(sorted(set(m)))).reset_index(name="flagged_methods"))
+
+
 def target_check(comp: pd.DataFrame) -> pd.DataFrame:
     """Proposal target: >= 10% relative WER reduction averaged over 10 dB and 0 dB."""
     rows = []
@@ -255,6 +352,22 @@ def build_report(run_dir: Path, cfg: dict) -> Path:
                                 "p_system_not_better"],
                          {"baseline_wer", "system_wer", "relative_wer_reduction", "relative_wer_reduction_ci_low",
                           "relative_wer_reduction_ci_high"}), ""]
+        it = insertion_table(df, n_boot, conf, seed)
+        it.to_csv(out / f"{tag}_insertions.csv", index=False)
+        excl = sensitivity_exclusions(df)
+        excl.to_csv(out / f"{tag}_sensitivity_excluded.csv", index=False)
+        key = df.utterance_id.astype(str) + "|" + df.condition.astype(str)
+        drop = set(excl.utterance_id.astype(str) + "|" + excl.condition.astype(str))
+        dfs = df[~key.isin(drop)]
+        mts = main_table(summarize(dfs, ["condition", "method"], n_boot, conf, seed), compare_to_noisy(dfs, n_boot, conf, seed))
+        mts.to_csv(out / f"{tag}_main_table_sensitivity.csv", index=False)
+        per_cond = excl.groupby("condition", observed=True).size().to_dict()
+        md += ["### Insertions and hallucinations", "", _insertion_md(it), "",
+               "### Sensitivity: without hallucinated utterances", "",
+               f"Excluded {len(excl)} (utterance, condition) pairs flagged as hallucinated under any method "
+               f"(per condition: {per_cond or 'none'}); the same pairs are dropped for every method so the comparison "
+               f"stays paired. IDs in `{tag}_sensitivity_excluded.csv`. The main table above (all utterances) is primary.",
+               "", _main_table_md(mts) if len(excl) else "_No exclusions: identical to the main table._", ""]
         if not tgt.empty:
             md += ["### Proposal target (>= 10% relative WER reduction, mean of 10 dB and 0 dB)", "",
                    _md_table(tgt, ["method", "rel_wer_reduction_snr10", "rel_wer_reduction_snr0", "average",

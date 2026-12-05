@@ -66,7 +66,7 @@ enhancement:
   methods: [none, spectral_gating, deepfilternet2, resample_control, clearspeech_net, clearspeech_net_asr]
   enhance_clean: true                  # also run enhancers on clean speech (does enhancement hurt clean?)
   spectral_gating:
-    tuned_params_file: configs/tuned_spectral_gating.json   # written by tune_spectral_gating.py (dev only)
+    tuned_params_file: configs/tuned/v2/spectral_gating.json   # v2 dev (200 utt); pilot-dev file configs/tuned_spectral_gating.json kept
     defaults:
       stationary: false
       prop_decrease: 1.0

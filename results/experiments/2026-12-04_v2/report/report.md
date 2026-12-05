@@ -73,6 +73,34 @@ Cells: WER / CER (%); for enhancers, relative WER change vs. no enhancement (+ =
 | snr0 | Resample-only control | 50.05% | 52.14% | -4.17% | -10.55% | 0.00% | 0.978 |
 | snr0 | Spectral gating | 50.05% | 50.54% | -0.98% | -3.23% | 1.53% | 0.795 |
 
+### Insertions and hallucinations
+
+| Method | Clean | 20 dB | 10 dB | 0 dB |
+|---|---|---|---|---|
+| No enhancement | 0.89% (33; H=0) | 1.06% (39; H=0) | 1.46% (54; H=0) | 3.31% (122; H=1) |
+| Spectral gating | 1.03% (38; H=0)<br>+0.14 pp [-0.06, +0.34]; new H=0 | 1.27% (47; H=0)<br>+0.22 pp [+0.03, +0.44] \*; new H=0 | 1.74% (64; H=0)<br>+0.27 pp [+0.03, +0.53] \*; new H=0 | 3.20% (118; H=1)<br>-0.11 pp [-0.56, +0.32]; new H=0 |
+| DeepFilterNet2 | 0.98% (36; H=0)<br>+0.08 pp [-0.14, +0.31]; new H=0 | 1.27% (47; H=0)<br>+0.22 pp [-0.03, +0.53]; new H=0 | 1.30% (48; H=0)<br>-0.16 pp [-0.51, +0.17]; new H=0 | 12.34% (455; H=9)<br>+9.03 pp [+2.49, +16.87] \*\*; new H=9 |
+| Resample-only control | 0.92% (34; H=0)<br>+0.03 pp [-0.06, +0.13]; new H=0 | 1.03% (38; H=0)<br>-0.03 pp [-0.08, +0.00]; new H=0 | 1.57% (58; H=0)<br>+0.11 pp [-0.03, +0.26]; new H=0 | 4.93% (182; H=3)<br>+1.63 pp [-0.22, +4.68]; new H=2 |
+| ClearSpeechNet (ours) | 0.95% (35; H=0)<br>+0.05 pp [+0.00, +0.17]; new H=0 | 1.11% (41; H=0)<br>+0.05 pp [-0.08, +0.19]; new H=0 | 1.44% (53; H=0)<br>-0.03 pp [-0.24, +0.14]; new H=0 | 2.17% (80; H=0)<br>-1.14 pp [-2.97, -0.18] \*; new H=0 |
+| ClearSpeechNet-ASR (ours, v2) | 0.95% (35; H=0)<br>+0.05 pp [+0.00, +0.17]; new H=0 | 1.08% (40; H=0)<br>+0.03 pp [-0.05, +0.13]; new H=0 | 1.46% (54; H=0)<br>+0.00 pp [-0.21, +0.19]; new H=0 | 2.22% (82; H=0)<br>-1.08 pp [-2.89, -0.13] \*; new H=0 |
+
+Cells: insertion rate = insertions / reference words (total insertions; H = utterances flagged as hallucinated: an n-gram (n <= 4) repeated >= 4 times in a row, or >= 10 insertions and >= 50% of the reference length). For enhancers: change in insertion rate vs. no enhancement in percentage points (+ = more insertions) with paired-bootstrap 95% CI; \* = CI excludes 0; \*\* = Holm-significant; new H = utterances hallucinated with the enhancer but not without it.
+
+### Sensitivity: without hallucinated utterances
+
+Excluded 11 (utterance, condition) pairs flagged as hallucinated under any method (per condition: {'snr0': 11}); the same pairs are dropped for every method so the comparison stays paired. IDs in `ar_dev_sensitivity_excluded.csv`. The main table above (all utterances) is primary.
+
+| Method | Clean | 20 dB | 10 dB | 0 dB |
+|---|---|---|---|---|
+| No enhancement | 27.3 / 7.6 | 28.6 / 8.3 | 32.8 / 9.9 | 47.3 / 18.1 |
+| Spectral gating | 27.7 / 7.9<br>-1.5% [-4, +1] | 29.1 / 8.4<br>-1.9% [-5, +1] | 33.9 / 10.4<br>-3.4% [-6, -1] \* | 48.0 / 18.4<br>-1.5% [-4, +1] |
+| DeepFilterNet2 | 28.6 / 8.4<br>-4.8% [-8, -2] \* | 31.5 / 9.7<br>-10.3% [-15, -6] \*\* | 37.4 / 12.4<br>-14.0% [-19, -10] \*\* | 59.3 / 29.8<br>-25.2% [-30, -21] \*\* |
+| Resample-only control | 27.4 / 7.7<br>-0.7% [-2, +0] | 28.7 / 8.2<br>-0.5% [-2, +1] | 32.8 / 10.0<br>-0.1% [-2, +2] | 47.6 / 18.4<br>-0.5% [-2, +1] |
+| ClearSpeechNet (ours) | 27.3 / 7.5<br>+0.0% [-1, +1] | 28.2 / 8.2<br>+1.2% [-0, +3] | 32.7 / 9.8<br>+0.3% [-1, +2] | 47.1 / 18.4<br>+0.4% [-1, +2] |
+| ClearSpeechNet-ASR (ours, v2) | 27.6 / 7.7<br>-1.3% [-3, +0] | 28.4 / 8.2<br>+0.4% [-1, +2] | 32.7 / 9.8<br>+0.2% [-1, +2] | 47.4 / 18.4<br>-0.1% [-1, +1] |
+
+Cells: WER / CER (%); for enhancers, relative WER change vs. no enhancement (+ = fewer errors) with its paired-bootstrap 95% CI. \* = CI excludes 0; \*\* = also significant after Holm correction over all comparisons of this language and split.
+
 ### Proposal target (>= 10% relative WER reduction, mean of 10 dB and 0 dB)
 
 | method | rel_wer_reduction_snr10 | rel_wer_reduction_snr0 | average | meets_10pct_target |
@@ -197,6 +225,34 @@ Cells: WER / CER (%); for enhancers, relative WER change vs. no enhancement (+ =
 | snr0 | Resample-only control | 45.33% | 44.88% | 1.00% | -0.53% | 2.54% | 0.108 |
 | snr0 | Spectral gating | 45.33% | 46.11% | -1.71% | -5.21% | 2.08% | 0.834 |
 
+### Insertions and hallucinations
+
+| Method | Clean | 20 dB | 10 dB | 0 dB |
+|---|---|---|---|---|
+| No enhancement | 1.31% (49; H=0) | 1.58% (59; H=0) | 1.82% (68; H=0) | 3.34% (125; H=2) |
+| Spectral gating | 1.44% (54; H=0)<br>+0.13 pp [-0.03, +0.31]; new H=0 | 1.55% (58; H=0)<br>-0.03 pp [-0.26, +0.16]; new H=0 | 1.71% (64; H=0)<br>-0.11 pp [-0.35, +0.11]; new H=0 | 3.10% (116; H=1)<br>-0.24 pp [-1.78, +0.82]; new H=0 |
+| DeepFilterNet2 | 1.23% (46; H=0)<br>-0.08 pp [-0.34, +0.18]; new H=0 | 1.63% (61; H=1)<br>+0.05 pp [-0.38, +0.61]; new H=1 | 1.95% (73; H=0)<br>+0.13 pp [-0.21, +0.48]; new H=0 | 18.78% (702; H=12)<br>+15.43 pp [+7.04, +24.87] \*\*; new H=11 |
+| Resample-only control | 1.26% (47; H=0)<br>-0.05 pp [-0.20, +0.05]; new H=0 | 1.63% (61; H=0)<br>+0.05 pp [-0.11, +0.22]; new H=0 | 1.77% (66; H=0)<br>-0.05 pp [-0.17, +0.06]; new H=0 | 3.32% (124; H=1)<br>-0.03 pp [-0.40, +0.35]; new H=0 |
+| ClearSpeechNet (ours) | 1.34% (50; H=0)<br>+0.03 pp [-0.08, +0.14]; new H=0 | 1.63% (61; H=0)<br>+0.05 pp [-0.11, +0.21]; new H=0 | 1.79% (67; H=1)<br>-0.03 pp [-0.21, +0.17]; new H=1 | 3.26% (122; H=2)<br>-0.08 pp [-1.62, +1.45]; new H=1 |
+| ClearSpeechNet-ASR (ours, v2) | 1.28% (48; H=0)<br>-0.03 pp [-0.19, +0.11]; new H=0 | 1.66% (62; H=0)<br>+0.08 pp [-0.08, +0.23]; new H=0 | 1.77% (66; H=0)<br>-0.05 pp [-0.21, +0.08]; new H=0 | 3.21% (120; H=2)<br>-0.13 pp [-1.65, +1.32]; new H=1 |
+
+Cells: insertion rate = insertions / reference words (total insertions; H = utterances flagged as hallucinated: an n-gram (n <= 4) repeated >= 4 times in a row, or >= 10 insertions and >= 50% of the reference length). For enhancers: change in insertion rate vs. no enhancement in percentage points (+ = more insertions) with paired-bootstrap 95% CI; \* = CI excludes 0; \*\* = Holm-significant; new H = utterances hallucinated with the enhancer but not without it.
+
+### Sensitivity: without hallucinated utterances
+
+Excluded 16 (utterance, condition) pairs flagged as hallucinated under any method (per condition: {'snr20': 1, 'snr10': 1, 'snr0': 14}); the same pairs are dropped for every method so the comparison stays paired. IDs in `ar_test_sensitivity_excluded.csv`. The main table above (all utterances) is primary.
+
+| Method | Clean | 20 dB | 10 dB | 0 dB |
+|---|---|---|---|---|
+| No enhancement | 27.1 / 9.2 | 28.0 / 8.5 | 31.6 / 10.9 | 42.4 / 16.4 |
+| Spectral gating | 27.1 / 8.2<br>-0.2% [-4, +4] | 28.6 / 8.9<br>-2.1% [-5, +1] | 32.6 / 10.4<br>-2.9% [-6, +0] | 43.6 / 16.5<br>-2.8% [-5, -0] \* |
+| DeepFilterNet2 | 27.1 / 9.2<br>-0.1% [-3, +3] | 28.5 / 9.0<br>-1.7% [-5, +2] | 34.3 / 11.6<br>-8.5% [-13, -4] \*\* | 48.9 / 22.7<br>-15.2% [-20, -10] \*\* |
+| Resample-only control | 26.5 / 8.9<br>+2.3% [+0, +5] \* | 27.9 / 8.5<br>+0.3% [-1, +2] | 31.2 / 10.8<br>+1.3% [-1, +3] | 42.2 / 17.6<br>+0.5% [-1, +2] |
+| ClearSpeechNet (ours) | 26.6 / 8.0<br>+1.8% [-1, +5] | 28.1 / 8.5<br>-0.6% [-3, +1] | 31.7 / 11.1<br>-0.2% [-2, +2] | 42.7 / 17.7<br>-0.7% [-2, +1] |
+| ClearSpeechNet-ASR (ours, v2) | 26.3 / 8.0<br>+2.9% [+0, +6] \* | 28.2 / 8.5<br>-0.8% [-3, +1] | 32.1 / 11.3<br>-1.4% [-3, +0] | 42.6 / 17.7<br>-0.3% [-2, +1] |
+
+Cells: WER / CER (%); for enhancers, relative WER change vs. no enhancement (+ = fewer errors) with its paired-bootstrap 95% CI. \* = CI excludes 0; \*\* = also significant after Holm correction over all comparisons of this language and split.
+
 ### Proposal target (>= 10% relative WER reduction, mean of 10 dB and 0 dB)
 
 | method | rel_wer_reduction_snr10 | rel_wer_reduction_snr0 | average | meets_10pct_target |
@@ -318,6 +374,34 @@ Cells: WER / CER (%); for enhancers, relative WER change vs. no enhancement (+ =
 | snr0 | DeepFilterNet2 | 16.07% | 23.02% | -43.25% | -56.79% | -31.16% | 1.000 |
 | snr0 | Resample-only control | 16.07% | 16.24% | -1.07% | -4.46% | 2.18% | 0.755 |
 | snr0 | Spectral gating | 16.07% | 15.97% | 0.61% | -3.17% | 4.01% | 0.376 |
+
+### Insertions and hallucinations
+
+| Method | Clean | 20 dB | 10 dB | 0 dB |
+|---|---|---|---|---|
+| No enhancement | 0.25% (10; H=0) | 0.32% (13; H=0) | 0.54% (22; H=0) | 1.87% (76; H=0) |
+| Spectral gating | 2.00% (81; H=1)<br>+1.75 pp [-0.07, +5.63]; new H=1 | 0.30% (12; H=0)<br>-0.02 pp [-0.11, +0.05]; new H=0 | 0.49% (20; H=0)<br>-0.05 pp [-0.17, +0.07]; new H=0 | 1.75% (71; H=0)<br>-0.12 pp [-0.46, +0.21]; new H=0 |
+| DeepFilterNet2 | 0.94% (38; H=1)<br>+0.69 pp [-0.03, +2.19]; new H=1 | 0.30% (12; H=0)<br>-0.02 pp [-0.16, +0.12]; new H=0 | 0.62% (25; H=0)<br>+0.07 pp [-0.12, +0.25]; new H=0 | 3.33% (135; H=0)<br>+1.45 pp [+0.67, +2.22] \*\*; new H=0 |
+| Resample-only control | 0.30% (12; H=0)<br>+0.05 pp [+0.00, +0.13]; new H=0 | 0.32% (13; H=0)<br>+0.00 pp [-0.07, +0.07]; new H=0 | 0.57% (23; H=0)<br>+0.02 pp [+0.00, +0.08]; new H=0 | 1.85% (75; H=0)<br>-0.02 pp [-0.26, +0.22]; new H=0 |
+| ClearSpeechNet (ours) | 1.90% (77; H=1)<br>+1.65 pp [-0.05, +5.32]; new H=1 | 0.47% (19; H=0)<br>+0.15 pp [+0.00, +0.31]; new H=0 | 0.57% (23; H=0)<br>+0.02 pp [-0.14, +0.18]; new H=0 | 2.22% (90; H=0)<br>+0.34 pp [-0.10, +0.75]; new H=0 |
+| ClearSpeechNet-ASR (ours, v2) | 0.27% (11; H=0)<br>+0.02 pp [+0.00, +0.08]; new H=0 | 0.39% (16; H=0)<br>+0.07 pp [-0.02, +0.18]; new H=0 | 0.57% (23; H=0)<br>+0.02 pp [-0.10, +0.15]; new H=0 | 1.97% (80; H=0)<br>+0.10 pp [-0.10, +0.32]; new H=0 |
+
+Cells: insertion rate = insertions / reference words (total insertions; H = utterances flagged as hallucinated: an n-gram (n <= 4) repeated >= 4 times in a row, or >= 10 insertions and >= 50% of the reference length). For enhancers: change in insertion rate vs. no enhancement in percentage points (+ = more insertions) with paired-bootstrap 95% CI; \* = CI excludes 0; \*\* = Holm-significant; new H = utterances hallucinated with the enhancer but not without it.
+
+### Sensitivity: without hallucinated utterances
+
+Excluded 2 (utterance, condition) pairs flagged as hallucinated under any method (per condition: {'clean': 2}); the same pairs are dropped for every method so the comparison stays paired. IDs in `en_dev_sensitivity_excluded.csv`. The main table above (all utterances) is primary.
+
+| Method | Clean | 20 dB | 10 dB | 0 dB |
+|---|---|---|---|---|
+| No enhancement | 3.9 / 1.6 | 4.1 / 1.7 | 5.4 / 2.3 | 16.1 / 9.0 |
+| Spectral gating | 3.9 / 1.6<br>+1.9% [-1, +5] | 4.2 / 1.7<br>-3.0% [-8, +2] | 5.2 / 2.3<br>+3.2% [-3, +10] | 16.0 / 8.9<br>+0.6% [-3, +4] |
+| DeepFilterNet2 | 4.2 / 1.7<br>-5.7% [-13, -1] \* | 4.5 / 1.9<br>-10.2% [-20, -2] \* | 7.0 / 3.2<br>-29.2% [-48, -15] \*\* | 23.0 / 13.4<br>-43.3% [-57, -31] \*\* |
+| Resample-only control | 4.1 / 1.7<br>-4.5% [-11, -1] \* | 4.1 / 1.7<br>-1.2% [-5, +2] | 5.5 / 2.4<br>-2.7% [-6, +0] | 16.2 / 9.1<br>-1.1% [-4, +2] |
+| ClearSpeechNet (ours) | 3.9 / 1.6<br>+1.3% [-1, +4] | 4.5 / 1.8<br>-10.2% [-19, -4] \*\* | 5.5 / 2.4<br>-2.3% [-10, +5] | 15.6 / 8.4<br>+2.9% [-4, +10] |
+| ClearSpeechNet-ASR (ours, v2) | 4.0 / 1.6<br>-0.6% [-3, +2] | 4.4 / 1.8<br>-7.2% [-14, -2] \* | 5.5 / 2.3<br>-1.8% [-8, +3] | 15.3 / 8.4<br>+4.6% [+0, +9] \* |
+
+Cells: WER / CER (%); for enhancers, relative WER change vs. no enhancement (+ = fewer errors) with its paired-bootstrap 95% CI. \* = CI excludes 0; \*\* = also significant after Holm correction over all comparisons of this language and split.
 
 ### Proposal target (>= 10% relative WER reduction, mean of 10 dB and 0 dB)
 
@@ -442,6 +526,34 @@ Cells: WER / CER (%); for enhancers, relative WER change vs. no enhancement (+ =
 | snr0 | DeepFilterNet2 | 8.84% | 17.57% | -98.71% | -202.12% | -44.89% | 1.000 |
 | snr0 | Resample-only control | 8.84% | 9.21% | -4.13% | -9.55% | 1.11% | 0.948 |
 | snr0 | Spectral gating | 8.84% | 9.18% | -3.88% | -10.60% | 2.33% | 0.890 |
+
+### Insertions and hallucinations
+
+| Method | Clean | 20 dB | 10 dB | 0 dB |
+|---|---|---|---|---|
+| No enhancement | 0.27% (12; H=0) | 0.27% (12; H=0) | 0.39% (17; H=0) | 0.73% (32; H=0) |
+| Spectral gating | 0.30% (13; H=0)<br>+0.02 pp [+0.00, +0.08]; new H=0 | 0.30% (13; H=0)<br>+0.02 pp [+0.00, +0.07]; new H=0 | 0.41% (18; H=0)<br>+0.02 pp [+0.00, +0.07]; new H=0 | 0.96% (42; H=0)<br>+0.23 pp [+0.02, +0.45] \*; new H=0 |
+| DeepFilterNet2 | 0.27% (12; H=0)<br>+0.00 pp [+0.00, +0.00]; new H=0 | 0.34% (15; H=0)<br>+0.07 pp [+0.00, +0.15]; new H=0 | 0.46% (20; H=0)<br>+0.07 pp [-0.07, +0.22]; new H=0 | 4.80% (210; H=1)<br>+4.07 pp [+0.40, +11.79] \*; new H=1 |
+| Resample-only control | 0.27% (12; H=0)<br>+0.00 pp [+0.00, +0.00]; new H=0 | 0.27% (12; H=0)<br>+0.00 pp [+0.00, +0.00]; new H=0 | 0.39% (17; H=0)<br>+0.00 pp [+0.00, +0.00]; new H=0 | 0.75% (33; H=0)<br>+0.02 pp [-0.07, +0.12]; new H=0 |
+| ClearSpeechNet (ours) | 0.30% (13; H=0)<br>+0.02 pp [+0.00, +0.08]; new H=0 | 0.30% (13; H=0)<br>+0.02 pp [+0.00, +0.07]; new H=0 | 0.34% (15; H=0)<br>-0.05 pp [-0.12, +0.00]; new H=0 | 1.19% (52; H=0)<br>+0.46 pp [+0.21, +0.72] \*\*; new H=0 |
+| ClearSpeechNet-ASR (ours, v2) | 0.27% (12; H=0)<br>+0.00 pp [+0.00, +0.00]; new H=0 | 0.27% (12; H=0)<br>+0.00 pp [+0.00, +0.00]; new H=0 | 0.37% (16; H=0)<br>-0.02 pp [-0.07, +0.00]; new H=0 | 1.01% (44; H=0)<br>+0.27 pp [+0.02, +0.54] \*; new H=0 |
+
+Cells: insertion rate = insertions / reference words (total insertions; H = utterances flagged as hallucinated: an n-gram (n <= 4) repeated >= 4 times in a row, or >= 10 insertions and >= 50% of the reference length). For enhancers: change in insertion rate vs. no enhancement in percentage points (+ = more insertions) with paired-bootstrap 95% CI; \* = CI excludes 0; \*\* = Holm-significant; new H = utterances hallucinated with the enhancer but not without it.
+
+### Sensitivity: without hallucinated utterances
+
+Excluded 1 (utterance, condition) pairs flagged as hallucinated under any method (per condition: {'snr0': 1}); the same pairs are dropped for every method so the comparison stays paired. IDs in `en_test_sensitivity_excluded.csv`. The main table above (all utterances) is primary.
+
+| Method | Clean | 20 dB | 10 dB | 0 dB |
+|---|---|---|---|---|
+| No enhancement | 3.4 / 1.3 | 3.4 / 1.3 | 4.3 / 1.7 | 8.8 / 4.6 |
+| Spectral gating | 3.5 / 1.4<br>-5.4% [-13, -1] \* | 3.5 / 1.3<br>-4.7% [-11, +1] | 4.6 / 1.9<br>-5.8% [-13, -0] \* | 9.1 / 4.7<br>-3.4% [-10, +3] |
+| DeepFilterNet2 | 3.3 / 1.3<br>+0.7% [-5, +5] | 4.1 / 1.6<br>-20.3% [-35, -8] \*\* | 5.4 / 2.5<br>-24.9% [-39, -12] \*\* | 14.0 / 8.2<br>-60.1% [-82, -42] \*\* |
+| Resample-only control | 3.4 / 1.3<br>-0.7% [-3, +2] | 3.4 / 1.3<br>-2.0% [-7, +1] | 4.4 / 1.8<br>-2.1% [-5, +0] | 9.1 / 4.8<br>-4.2% [-10, +0] |
+| ClearSpeechNet (ours) | 3.4 / 1.3<br>-0.7% [-7, +4] | 3.6 / 1.4<br>-7.4% [-15, -1] \* | 4.4 / 1.8<br>-2.1% [-8, +5] | 9.9 / 5.3<br>-12.5% [-22, -4] \*\* |
+| ClearSpeechNet-ASR (ours, v2) | 3.3 / 1.3<br>+0.7% [-2, +4] | 3.5 / 1.3<br>-3.4% [-9, +1] | 4.3 / 1.8<br>+0.0% [-4, +4] | 9.3 / 4.9<br>-6.3% [-13, -0] \* |
+
+Cells: WER / CER (%); for enhancers, relative WER change vs. no enhancement (+ = fewer errors) with its paired-bootstrap 95% CI. \* = CI excludes 0; \*\* = also significant after Holm correction over all comparisons of this language and split.
 
 ### Proposal target (>= 10% relative WER reduction, mean of 10 dB and 0 dB)
 
