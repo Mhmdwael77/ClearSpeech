@@ -189,13 +189,13 @@ def wham(val_fraction: float, seed: int, max_shards: int) -> None:
             continue
         ensure_space(hf_file_size(WHAM[0], f, WHAM[1]) / 1e9 + 0.6, f"WHAM {f}")
         p = hf_download(WHAM[0], f, WHAM[1], log=log)
-        for batch in pq.ParquetFile(p).iter_batches(batch_size=64, columns=["utterance_id", "noise_file", "audio"]):
+        import soxr  # light resampler (librosa + numba cost ~0.5 GB RAM here)
+        for batch in pq.ParquetFile(p, pre_buffer=False).iter_batches(batch_size=16, columns=["utterance_id", "noise_file", "audio"]):
             for r in batch.to_pylist():
                 audio, sr = sf.read(io.BytesIO(r["audio"]["bytes"]), dtype="float32", always_2d=True)
                 audio = audio.mean(axis=1)
                 if sr != SR:
-                    import librosa
-                    audio = librosa.resample(audio, orig_sr=sr, target_sr=SR)
+                    audio = soxr.resample(audio, sr, SR, quality="HQ").astype(np.float32)
                 dst = root / "audio" / Path(r["utterance_id"]).with_suffix(".flac").name
                 if not dst.exists():
                     sf.write(dst, audio, SR, subtype="PCM_16", format="FLAC")
@@ -245,8 +245,15 @@ def masc_filter(row: dict) -> str | None:
 
 
 def masc(target_h: float, val_h: float, per_video: int) -> None:
-    """Stream the archives over HTTP (nothing stored but the kept clips); resumable mid-stream."""
-    import pandas as pd
+    """Stream the archives over HTTP (nothing stored but the kept clips).
+
+    Low memory: the transcript CSVs are read row by row and only accepted clips are kept (file -> video, text).
+    Restartable: kept clips are recorded in state_<split>.json every 200 clips; after a restart the archive is
+    streamed again from the start (xz/gz streams cannot be resumed mid-archive), clips already on disk and in
+    the state are skipped, and a finished split is not streamed again.
+    """
+    import csv as _csv
+
     from huggingface_hub import hf_hub_url
 
     from src.download import ResumableHTTPReader
@@ -260,42 +267,61 @@ def masc(target_h: float, val_h: float, per_video: int) -> None:
     for split, archive, csv, hours_target in (("val", "audio/dev/dev_01.tar.gz", "transcript/dev/dev.csv", val_h),
                                               ("train", "audio/train/train_01.tar.xz", "transcript/train/train.csv",
                                                target_h)):
-        df = pd.read_csv(hf_download(MASC[0], csv, MASC[1], log=log))
-        df["reason"] = [masc_filter(r) for r in df.to_dict("records")]
-        reasons.update({f"{split}:{k}": int(v) for k, v in df["reason"].fillna("kept").value_counts().items()})
-        ok = df[df.reason.isna()].drop_duplicates("file_path").set_index("file_path")
-        ensure_space(hours_target * 3600 * 32000 / 1e9, f"MASC {split} clips (~{hours_target} h as FLAC)")
-        stream = ResumableHTTPReader(hf_hub_url(MASC[0], archive, repo_type="dataset", revision=MASC[1]), log=log)
-        mode = "r|xz" if archive.endswith(".xz") else "r|gz"
-        per_vid, hours, seen = Counter(), 0.0, 0
-        d = root / split
-        d.mkdir(parents=True, exist_ok=True)
-        with tarfile.open(fileobj=io.BufferedReader(stream, 1 << 20), mode=mode) as tar:
-            for m in tar:
-                seen += 1
-                name = Path(m.name).name
-                if not m.isfile() or name not in ok.index:
-                    continue
-                r = ok.loc[name]
-                if per_vid[r.video_id] >= per_video:
-                    continue
-                audio, sr = sf.read(io.BytesIO(tar.extractfile(m).read()), dtype="float32", always_2d=True)
-                audio = audio.mean(axis=1)
-                if sr != SR or not np.any(audio):
-                    reasons[f"{split}:bad_audio"] += 1
-                    continue
-                dst = d / (Path(name).stem + ".flac")
-                sf.write(dst, audio, SR, subtype="PCM_16", format="FLAC")
-                per_vid[r.video_id] += 1
-                hours += len(audio) / SR / 3600
-                out_rows.append({"file": name, "video_id": r.video_id, "text": r.text, "dur": len(audio) / SR,
+        st_path = root / f"state_{split}.json"
+        st = load_state(st_path, {"finished": False, "rows": [], "reasons": {}})
+        if st["finished"]:
+            out_rows += st["rows"]
+            reasons.update(st["reasons"])
+            log(f"[masc] {split}: already finished ({len(st['rows'])} clips)")
+            continue
+        ok: dict[str, tuple[str, str]] = {}
+        split_reasons = Counter()
+        with open(hf_download(MASC[0], csv, MASC[1], log=log), encoding="utf-8", newline="") as fh:
+            for row in _csv.DictReader(fh):
+                why = masc_filter(row)
+                split_reasons[f"{split}:{why or 'kept'}"] += 1
+                if why is None and row["file_path"] not in ok:
+                    ok[row["file_path"]] = (row["video_id"], row["text"])
+        rows = st["rows"]
+        have = {r["file"] for r in rows}
+        per_vid = Counter(r["video_id"] for r in rows)
+        hours = sum(r["dur"] for r in rows) / 3600
+        if hours < hours_target:
+            ensure_space((hours_target - hours) * 3600 * 32000 / 1e9, f"MASC {split} clips (~{hours_target} h as FLAC)")
+            stream = ResumableHTTPReader(hf_hub_url(MASC[0], archive, repo_type="dataset", revision=MASC[1]), log=log)
+            mode = "r|xz" if archive.endswith(".xz") else "r|gz"
+            d = root / split
+            d.mkdir(parents=True, exist_ok=True)
+            with tarfile.open(fileobj=io.BufferedReader(stream, 1 << 20), mode=mode) as tar:
+                for m in tar:
+                    name = Path(m.name).name
+                    if not m.isfile() or name not in ok or name in have:
+                        continue
+                    video_id, text = ok[name]
+                    if per_vid[video_id] >= per_video:
+                        continue
+                    audio, sr = sf.read(io.BytesIO(tar.extractfile(m).read()), dtype="float32", always_2d=True)
+                    audio = audio.mean(axis=1)
+                    if sr != SR or not np.any(audio):
+                        split_reasons[f"{split}:bad_audio"] += 1
+                        continue
+                    dst = d / (Path(name).stem + ".flac")
+                    sf.write(dst, audio, SR, subtype="PCM_16", format="FLAC")
+                    per_vid[video_id] += 1
+                    hours += len(audio) / SR / 3600
+                    rows.append({"file": name, "video_id": video_id, "text": text, "dur": len(audio) / SR,
                                  "part": split, "path": dst.as_posix()})
-                if len(out_rows) % 500 == 0:
-                    log(f"[masc] {split}: {hours:.2f} h kept, {stream.pos / 1e9:.2f} GB streamed")
-                if hours >= hours_target:
-                    break
-        stream.close()
-        log(f"[masc] {split}: {hours:.2f} h from {len(per_vid)} videos ({stream.pos / 1e9:.2f} GB of {archive} streamed)")
+                    have.add(name)
+                    if len(rows) % 200 == 0:
+                        save_state(st_path, {"finished": False, "rows": rows, "reasons": dict(split_reasons)})
+                        log(f"[masc] {split}: {hours:.2f} h kept, {stream.pos / 1e9:.2f} GB streamed")
+                    if hours >= hours_target:
+                        break
+            stream.close()
+            log(f"[masc] {split}: {hours:.2f} h from {len(per_vid)} videos ({stream.pos / 1e9:.2f} GB of {archive} streamed)")
+        save_state(st_path, {"finished": True, "rows": rows, "reasons": dict(split_reasons)})
+        out_rows += rows
+        reasons.update(split_reasons)
     done.write_text(json.dumps({
         "source": f"{MASC[0]}@{MASC[1]}", "license": "CC BY 4.0 (users agree not to identify speakers)",
         "filters": "see scripts/prepare_training_v2.py docstring", "per_video_cap": per_video,
