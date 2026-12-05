@@ -605,3 +605,57 @@ Cells: WER / CER (%); for enhancers, relative WER change vs. no enhancement (+ =
 | snr0 | other_noise | No enhancement | 100 | 11.32% | 6.04% |
 | snr0 | other_noise | Resample-only control | 100 | 11.67% | 6.24% |
 | snr0 | other_noise | Spectral gating | 100 | 11.75% | 6.37% |
+
+## Dev vs. test transfer - Arabic
+
+Relative WER change vs. no enhancement on dev and test with paired-bootstrap 95% CIs. A transfer problem is claimed only when the two intervals do not overlap: 1 of 20 method x condition cells.
+
+| Method | Condition | Dev: rel. change [95% CI] | Test: rel. change [95% CI] | Overlap |
+|---|---|---|---|---|
+| Spectral gating | clean | -8.8% [-25, +0] | +2.0% [-1, +5] | yes |
+| Spectral gating | snr20 | -2.2% [-5, +0] | -3.4% [-12, +2] | yes |
+| Spectral gating | snr10 | -0.7% [-3, +1] | +0.3% [-2, +3] | yes |
+| Spectral gating | snr0 | -0.6% [-6, +5] | +1.6% [-2, +5] | yes |
+| DeepFilterNet2 | clean | -4.8% [-8, -2] | -0.1% [-3, +3] | yes |
+| DeepFilterNet2 | snr20 | -10.3% [-15, -6] | -3.6% [-9, +1] | yes |
+| DeepFilterNet2 | snr10 | -14.0% [-19, -10] | -8.7% [-13, -4] | yes |
+| DeepFilterNet2 | snr0 | -40.8% [-57, -25] | -48.8% [-70, -29] | yes |
+| Resample-only control | clean | -0.7% [-2, +0] | +2.3% [+0, +5] | yes |
+| Resample-only control | snr20 | -0.5% [-2, +1] | +0.3% [-1, +2] | yes |
+| Resample-only control | snr10 | -0.1% [-2, +2] | +1.3% [-1, +3] | yes |
+| Resample-only control | snr0 | -4.2% [-11, +0] | +1.0% [-1, +3] | yes |
+| ClearSpeechNet (ours) | clean | +0.0% [-1, +1] | +1.8% [-1, +5] | yes |
+| ClearSpeechNet (ours) | snr20 | +1.2% [-0, +3] | -0.6% [-2, +1] | yes |
+| ClearSpeechNet (ours) | snr10 | +0.3% [-1, +2] | -1.2% [-4, +1] | yes |
+| ClearSpeechNet (ours) | snr0 | +2.6% [-0, +7] | -0.6% [-5, +3] | yes |
+| ClearSpeechNet-ASR (ours, v2) | clean | -1.3% [-3, +0] | +2.9% [+0, +6] | **no - transfer problem** |
+| ClearSpeechNet-ASR (ours, v2) | snr20 | +0.4% [-1, +2] | -0.8% [-3, +1] | yes |
+| ClearSpeechNet-ASR (ours, v2) | snr10 | +0.2% [-1, +2] | -1.8% [-4, -0] | yes |
+| ClearSpeechNet-ASR (ours, v2) | snr0 | +2.0% [-1, +7] | +0.1% [-4, +4] | yes |
+
+## Dev vs. test transfer - English
+
+Relative WER change vs. no enhancement on dev and test with paired-bootstrap 95% CIs. A transfer problem is claimed only when the two intervals do not overlap: 2 of 20 method x condition cells.
+
+| Method | Condition | Dev: rel. change [95% CI] | Test: rel. change [95% CI] | Overlap |
+|---|---|---|---|---|
+| Spectral gating | clean | -43.4% [-150, +4] | -5.4% [-13, -1] | yes |
+| Spectral gating | snr20 | -3.0% [-8, +2] | -4.7% [-11, +1] | yes |
+| Spectral gating | snr10 | +3.2% [-3, +10] | -5.8% [-13, -0] | yes |
+| Spectral gating | snr0 | +0.6% [-3, +4] | -3.9% [-11, +2] | yes |
+| DeepFilterNet2 | clean | -23.3% [-66, -1] | +0.7% [-5, +5] | yes |
+| DeepFilterNet2 | snr20 | -10.2% [-20, -2] | -20.3% [-35, -8] | yes |
+| DeepFilterNet2 | snr10 | -29.2% [-48, -15] | -24.9% [-39, -12] | yes |
+| DeepFilterNet2 | snr0 | -43.3% [-57, -31] | -98.7% [-202, -45] | yes |
+| Resample-only control | clean | -4.4% [-11, -1] | -0.7% [-3, +2] | yes |
+| Resample-only control | snr20 | -1.2% [-5, +2] | -2.0% [-7, +1] | yes |
+| Resample-only control | snr10 | -2.7% [-6, +0] | -2.1% [-5, +0] | yes |
+| Resample-only control | snr0 | -1.1% [-4, +2] | -4.1% [-10, +1] | yes |
+| ClearSpeechNet (ours) | clean | -41.5% [-141, +4] | -0.7% [-7, +4] | yes |
+| ClearSpeechNet (ours) | snr20 | -10.2% [-19, -4] | -7.4% [-15, -1] | yes |
+| ClearSpeechNet (ours) | snr10 | -2.3% [-10, +5] | -2.1% [-8, +5] | yes |
+| ClearSpeechNet (ours) | snr0 | +2.9% [-4, +10] | -12.4% [-21, -4] | **no - transfer problem** |
+| ClearSpeechNet-ASR (ours, v2) | clean | -0.6% [-3, +2] | +0.7% [-2, +4] | yes |
+| ClearSpeechNet-ASR (ours, v2) | snr20 | -7.2% [-14, -2] | -3.4% [-9, +1] | yes |
+| ClearSpeechNet-ASR (ours, v2) | snr10 | -1.8% [-8, +3] | +0.0% [-4, +4] | yes |
+| ClearSpeechNet-ASR (ours, v2) | snr0 | +4.6% [+0, +9] | -6.2% [-12, +0] | **no - transfer problem** |

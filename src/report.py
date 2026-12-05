@@ -237,6 +237,36 @@ def sensitivity_exclusions(df: pd.DataFrame) -> pd.DataFrame:
             .apply(lambda m: ",".join(sorted(set(m)))).reset_index(name="flagged_methods"))
 
 
+def dev_test_transfer(out: Path, language: str) -> pd.DataFrame:
+    """Relative WER change vs. no enhancement on dev and on test, per method x condition, with both 95% CIs.
+    A transfer problem is reported only when the two intervals do NOT overlap."""
+    parts = {p: out / f"{language}_{p}_main_table.csv" for p in ("dev", "test")}
+    if not all(f.is_file() for f in parts.values()):
+        return pd.DataFrame()
+    cols = ["relative_wer_reduction", "relative_wer_reduction_ci_low", "relative_wer_reduction_ci_high"]
+    d, s = (pd.read_csv(parts[p]).dropna(subset=cols)[["condition", "method"] + cols] for p in ("dev", "test"))
+    m = d.merge(s, on=["condition", "method"], suffixes=("_dev", "_test"))
+    m["intervals_overlap"] = ~((m.relative_wer_reduction_ci_high_dev < m.relative_wer_reduction_ci_low_test)
+                               | (m.relative_wer_reduction_ci_high_test < m.relative_wer_reduction_ci_low_dev))
+    m["transfer_problem"] = ~m["intervals_overlap"]
+    return m
+
+
+def _transfer_md(m: pd.DataFrame) -> str:
+    lines = ["| Method | Condition | Dev: rel. change [95% CI] | Test: rel. change [95% CI] | Overlap |",
+             "|---|---|---|---|---|"]
+    m = m.assign(_o=m.method.map({k: i for i, k in enumerate(METHOD_ORDER)}),
+                 _c=m.condition.map({k: i for i, k in enumerate(CONDITION_ORDER)})).sort_values(["_o", "_c"])
+
+    def f(r, p):
+        return (f"{r[f'relative_wer_reduction_{p}'] * 100:+.1f}% [{r[f'relative_wer_reduction_ci_low_{p}'] * 100:+.0f}, "
+                f"{r[f'relative_wer_reduction_ci_high_{p}'] * 100:+.0f}]")
+    for _, r in m.iterrows():
+        lines.append(f"| {METHOD_LABELS.get(r.method, r.method)} | {r.condition} | {f(r, 'dev')} | {f(r, 'test')} | "
+                     f"{'yes' if r.intervals_overlap else '**no - transfer problem**'} |")
+    return "\n".join(lines)
+
+
 def target_check(comp: pd.DataFrame) -> pd.DataFrame:
     """Proposal target: >= 10% relative WER reduction averaged over 10 dB and 0 dB."""
     rows = []
@@ -378,6 +408,16 @@ def build_report(run_dir: Path, cfg: dict) -> Path:
         md += ["### By noise category", "",
                _md_table(by_noise, ["condition", "noise_category", "method", "n_utterances", "wer", "cer"],
                          {"wer", "cer"}), ""]
+    for language in sorted({f.stem.split("_")[2] for f in files}):
+        tr = dev_test_transfer(out, language)
+        if tr.empty:
+            continue
+        tr.to_csv(out / f"{language}_dev_test_transfer.csv", index=False)
+        n_bad = int(tr.transfer_problem.sum())
+        md += [f"## Dev vs. test transfer - {LANG_NAMES.get(language, language)}", "",
+               "Relative WER change vs. no enhancement on dev and test with paired-bootstrap 95% CIs. A transfer problem "
+               f"is claimed only when the two intervals do not overlap: {n_bad} of {len(tr)} method x condition cells.", "",
+               _transfer_md(tr), ""]
     report = out / "report.md"
     report.write_text("\n".join(md), encoding="utf-8")
     return report
