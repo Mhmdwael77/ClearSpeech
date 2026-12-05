@@ -5,6 +5,7 @@ import pytest
 import soundfile as sf
 import torch
 
+from src.paths import resolve_data_path
 from src.app import analyze
 from src.audio_io import AudioLoadError, load_audio
 from src.config import load_config
@@ -37,7 +38,7 @@ def test_decoding_config_rejects_translate():
 
 # ----------------------------------------------------------------------------- real model
 def _first(language):
-    return read_manifest(f"data/manifests/speech_{language}_dev.csv")[0]
+    return read_manifest(resolve_data_path(f"data/manifests/speech_{language}_dev.csv"))[0]
 
 
 @pytest.mark.model
@@ -76,7 +77,7 @@ def test_invalid_files_do_not_crash(transcriber, tmp_path):
 @pytest.mark.model
 @needs_pilot_data
 def test_long_audio_over_30s(transcriber):
-    utts = read_manifest("data/manifests/speech_en_dev.csv")[:3]
+    utts = read_manifest(resolve_data_path("data/manifests/speech_en_dev.csv"))[:3]
     audio = np.concatenate([load_audio(u.audio_path) for u in utts] * 2)
     assert len(audio) / 16000 > 30
     res = transcriber.transcribe_array(audio, language="en")

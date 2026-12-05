@@ -18,7 +18,8 @@ def load_config(path: str | Path = DEFAULT_CONFIG, overrides: list[str] | None =
     for item in overrides or []:
         key, _, raw = item.partition("=")
         set_dotted(cfg, key.strip(), yaml.safe_load(raw))
-    return cfg
+    from src.paths import resolve_tree
+    return resolve_tree(cfg)  # data/... -> $CLEARSPEECH_DATA_DIR/... when set
 
 
 def set_dotted(cfg: dict, key: str, value: Any) -> None:

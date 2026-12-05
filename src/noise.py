@@ -137,11 +137,12 @@ def write_noise_manifest(noises: list[NoiseFile], path: str | Path) -> Path:
 
 
 def read_noise_manifest(path: str | Path, part: str | None = None) -> list[NoiseFile]:
+    from src.paths import resolve_data_path
     path = Path(path)
     if not path.is_file():
         raise FileNotFoundError(f"Noise manifest not found: {path}. Run scripts/prepare_noise.py")
     with open(path, encoding="utf-8", newline="") as fh:
-        rows = [NoiseFile(**{**r, "duration_s": float(r["duration_s"]), "sample_rate": int(r["sample_rate"] or 0)})
+        rows = [NoiseFile(**{**r, "path": resolve_data_path(r["path"]), "duration_s": float(r["duration_s"]), "sample_rate": int(r["sample_rate"] or 0)})
                 for r in csv.DictReader(fh)]
     return [n for n in rows if part is None or n.part == part]
 

@@ -2,7 +2,9 @@ from pathlib import Path
 
 import pytest
 
-DATA = Path("data")
+from src.paths import data_root
+
+DATA = data_root()
 EN_MIX = DATA / "mixtures" / "mixtures_en_dev.csv"
 AR_MIX = DATA / "mixtures" / "mixtures_ar_dev.csv"
 needs_pilot_data = pytest.mark.skipif(

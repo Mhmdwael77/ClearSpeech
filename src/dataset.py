@@ -248,6 +248,7 @@ def write_manifest(utterances: Iterable[Utterance], path: str | Path) -> Path:
 
 
 def read_manifest(path: str | Path) -> list[Utterance]:
+    from src.paths import resolve_data_path
     path = Path(path)
     if not path.is_file():
         raise FileNotFoundError(f"Speech manifest not found: {path}. Run the data preparation scripts.")
@@ -256,7 +257,7 @@ def read_manifest(path: str | Path) -> list[Utterance]:
         for r in csv.DictReader(fh):
             out.append(Utterance(
                 utterance_id=r["utterance_id"], speaker_id=r["speaker_id"],
-                audio_path=Path(r["audio_path"]), reference_text=r["reference_text"],
+                audio_path=Path(resolve_data_path(r["audio_path"])), reference_text=r["reference_text"],
                 language=r["language"], dataset=r["dataset"], split=r["split"],
                 chapter_id=r.get("chapter_id", ""),
                 duration_s=float(r["duration_s"]) if r.get("duration_s") else None,

@@ -182,6 +182,7 @@ def write_mixture_manifest(records: list[MixtureRecord], path: str | Path) -> Pa
 
 
 def read_mixture_manifest(path: str | Path) -> list[dict]:
+    from src.paths import resolve_data_path
     path = Path(path)
     if not path.is_file():
         raise FileNotFoundError(f"Mixture manifest not found: {path}. Run scripts/make_mixtures.py")
@@ -189,4 +190,7 @@ def read_mixture_manifest(path: str | Path) -> list[dict]:
         rows = list(csv.DictReader(fh))
     for r in rows:
         r["snr_db"] = float(r["snr_db"]) if r["snr_db"] not in ("", None) else None
+        for k in ("clean_path", "mixture_path", "noise_path"):
+            if k in r:
+                r[k] = resolve_data_path(r[k])
     return rows

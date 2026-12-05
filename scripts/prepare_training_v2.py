@@ -50,7 +50,8 @@ from src.download import CACHE, disk_free_gb, hf_download, hf_file_size  # noqa:
 LIBRI = ("openslr/librispeech_asr", "71cacbfb7e2354c4226d01e70d77d5fca3d04ba1")
 MASC = ("pain/MASC", "99bfbcb394b70e43d6f4ff21a9f61496808b3574")
 WHAM = ("nguyenvulebinh/wham", "32f5f99a4e1163ee3bc2d05e9b4789534a4ef4d6")
-OUT = Path(os.environ.get("CLEARSPEECH_DATA_DIR", "data")) / "train_v2"  # data root is configurable (OneDrive)
+from src.paths import data_root, resolve_data_path  # noqa: E402
+OUT = data_root() / "train_v2"  # data root is configurable (OneDrive)
 SR = 16000
 MUSIC_WORDS = ("موسيقى", "موسيقي", "اغنيه", "اغنية", "أغنية", "غناء", "يغني", "[music]", "♪", "music", "تصفيق")
 _AR = re.compile(r"[ء-ي]")
@@ -321,7 +322,7 @@ def manifests() -> dict:
 
     # English: speakers vs. every speaker of the official dev/test partitions we hold
     eval_spk = set()
-    for root in (Path(cfg["languages"]["en"]["source_root"]), Path("data/samples/LibriSpeech")):
+    for root in (Path(cfg["languages"]["en"]["source_root"]), Path(resolve_data_path("data/samples/LibriSpeech"))):
         for split in ("dev-clean", "test-clean"):
             if (root / split).is_dir():
                 eval_spk |= {d.name for d in (root / split).iterdir() if d.is_dir()}
@@ -365,7 +366,7 @@ def manifests() -> dict:
     # Noise: WHAM! (split by recording) + the v1 MUSAN training noise
     noises = [NoiseFile(Path(c["utterance_id"]).stem, "wham_restaurant", "wham", c["part"], f"wham/{Path(c['path']).name}",
                         c["path"], c["dur"], SR, "CC BY-NC 4.0 (research use only)") for c in wh["clips"]]
-    musan_tr = read_noise_manifest("data/manifests/noise_train.csv")
+    musan_tr = read_noise_manifest(resolve_data_path("data/manifests/noise_train.csv"))
     noises += musan_tr
     write_noise_manifest(noises, mdir / "noise_train.csv")
     eval_noise = {n.rel_path for n in read_noise_manifest(noise_manifest_path(cfg))}
