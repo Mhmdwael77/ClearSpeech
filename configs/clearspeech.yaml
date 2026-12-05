@@ -105,14 +105,14 @@ enhancement:
     device: auto
     mask_floor: null
     tuned_params_file: configs/tuned/v2/clearspeech_net_v3.json
-    tuning_grid: [0.2, 0.4, 0.6, 0.8]
+    tuning_grid: [0.2, 0.4, 0.6, 0.8, 0.9, 1.0]   # same range as the extended v1/v2 Arabic grid
     tuning_snrs_db: [10, 0]
   clearspeech_net_v4:                  # v4: v3 + ASR-aware fine-tuning (lr 5e-5)
     checkpoint: models/v4/clearspeech_net_v4/best.pt
     device: auto
     mask_floor: null
     tuned_params_file: configs/tuned/v2/clearspeech_net_v4.json
-    tuning_grid: [0.2, 0.4, 0.6, 0.8]
+    tuning_grid: [0.2, 0.4, 0.6, 0.8, 0.9, 1.0]   # same range as the extended v1/v2 Arabic grid
     tuning_snrs_db: [10, 0]
 
 # ----------------------------------------------------------------------------- training (our model)

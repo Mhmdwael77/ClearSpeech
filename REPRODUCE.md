@@ -66,6 +66,7 @@ report `"passed": true`.
 
 ```bash
 bash scripts/run_phase3.sh      # = train_enhancer.py --section training_v3, then --section training_v4
+bash scripts/run_phase3_eval.sh 2026-12-04_v2   # = the four commands below (grid 0.2-1.0)
 $PY scripts/tune_clearspeech_net.py --method clearspeech_net_v3 --languages en ar --baseline
 $PY scripts/tune_clearspeech_net.py --method clearspeech_net_v4 --languages en ar
 $PY -m src.experiment --languages en ar --parts test dev --methods clearspeech_net_v3 clearspeech_net_v4 \
