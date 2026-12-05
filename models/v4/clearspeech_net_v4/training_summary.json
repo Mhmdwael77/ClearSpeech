@@ -1,0 +1,22 @@
+{
+  "section": "training_v4",
+  "asr_aware": true,
+  "best_criterion": 0.0791816224809736,
+  "epochs_run": 20,
+  "best_epoch": 10,
+  "parameters": 1349762,
+  "device": "cuda",
+  "final": {
+    "epoch": 20,
+    "train_loss": 0.07663740894570947,
+    "val_loss": 0.02903257147409022,
+    "val_si_sdr_in_db": 10.55167293548584,
+    "val_si_sdr_out_db": 15.198515892028809,
+    "val_si_sdr_improvement_db": 4.6468424797058105,
+    "val_whisper_distance": 0.5223418548703194,
+    "val_criterion": 0.08126675696112215,
+    "lr": 2.0546790280522864e-10,
+    "epoch_s": 105.47135782241821,
+    "elapsed_min": 35.96970268090566
+  }
+}
