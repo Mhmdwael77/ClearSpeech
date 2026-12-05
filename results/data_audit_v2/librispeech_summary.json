@@ -1,0 +1,10 @@
+{
+  "source": "openslr/librispeech_asr@71cacbfb7e2354c4226d01e70d77d5fca3d04ba1 clean/train.100",
+  "license": "CC BY 4.0",
+  "selection": "per-speaker quota 6.3 min (shuffle-free, archive order), utterances 1-20 s; validation = whole speakers with crc32 hash < 0.05 (seed 0)",
+  "speakers_seen": 251,
+  "train_speakers": 233,
+  "val_speakers": 18,
+  "train_hours": 24.9,
+  "val_hours": 1.83
+}

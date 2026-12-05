@@ -1,0 +1,39 @@
+{
+  "language": "ar",
+  "dataset": {
+    "name": "FLEURS (ar_eg)",
+    "version": "google/fleurs@70bb2e84b976b7e960aa89f1c648e09c59f894dd",
+    "license": "CC BY 4.0",
+    "url": "https://huggingface.co/datasets/google/fleurs",
+    "note": "Arabic pilot stand-in; Common Voice Arabic 27.0 not available locally"
+  },
+  "seed": 0,
+  "splits": {
+    "dev": "dev",
+    "test": "test"
+  },
+  "selection": {
+    "utterances_per_part": 200,
+    "max_utterances_per_speaker": 2,
+    "max_duration_s": 30.0,
+    "method": "seeded speaker-balanced round robin"
+  },
+  "durations_min": {
+    "dev": 36.685,
+    "test": 37.013
+  },
+  "sample_rates": [
+    16000
+  ],
+  "separation_audit": {
+    "dev_utterances": 200,
+    "test_utterances": 200,
+    "utterance_overlap": [],
+    "speaker_ids_available": false,
+    "dev_speakers": 0,
+    "test_speakers": 0,
+    "speaker_overlap": null,
+    "sentence_overlap": [],
+    "passed": true
+  }
+}

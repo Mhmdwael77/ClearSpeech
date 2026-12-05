@@ -1,0 +1,21 @@
+{
+  "dev_files": 12,
+  "test_files": 12,
+  "file_overlap": [],
+  "passed": true,
+  "source": "musan_hf",
+  "hf_repo": "FluidInference/musan",
+  "hf_revision": "3edcfdf89b56dbe6a395ff29f9c29489e03d1321",
+  "seed": 0,
+  "per_part_counts": {
+    "dev": {
+      "background": 6,
+      "other_noise": 6
+    },
+    "test": {
+      "background": 6,
+      "other_noise": 6
+    }
+  },
+  "corpus": "MUSAN (Snyder, Chen & Povey 2015), OpenSLR 17"
+}

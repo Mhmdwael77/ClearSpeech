@@ -1,0 +1,37 @@
+{
+  "language": "en",
+  "dataset": {
+    "name": "LibriSpeech ASR corpus",
+    "version": "OpenSLR SLR12",
+    "license": "CC BY 4.0",
+    "url": "https://www.openslr.org/12/"
+  },
+  "seed": 0,
+  "splits": {
+    "dev": "dev-clean",
+    "test": "test-clean"
+  },
+  "selection": {
+    "utterances_per_part": 200,
+    "max_utterances_per_speaker": 10,
+    "max_duration_s": 30.0,
+    "method": "seeded speaker-balanced round robin"
+  },
+  "durations_min": {
+    "dev": 24.4,
+    "test": 27.71
+  },
+  "sample_rates": [
+    16000
+  ],
+  "separation_audit": {
+    "dev_utterances": 200,
+    "test_utterances": 200,
+    "utterance_overlap": [],
+    "speaker_ids_available": true,
+    "dev_speakers": 40,
+    "test_speakers": 40,
+    "speaker_overlap": [],
+    "passed": true
+  }
+}

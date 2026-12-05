@@ -1,0 +1,11 @@
+{
+  "source": "nguyenvulebinh/wham@32f5f99a4e1163ee3bc2d05e9b4789534a4ef4d6",
+  "license": "CC BY-NC 4.0 (research use only)",
+  "note": "HF copy = official tr+cv merged, no tt; first 6 of 10 shards; split here by original recording (crc32 hash < 0.1), so no recording is shared between train and validation",
+  "recordings": 188,
+  "val_recordings": 20,
+  "hours": 43.49,
+  "sample_rates": {
+    "16000": 15000
+  }
+}

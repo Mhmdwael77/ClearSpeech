@@ -1,0 +1,23 @@
+{
+  "source": "pain/MASC@99bfbcb394b70e43d6f4ff21a9f61496808b3574",
+  "license": "CC BY 4.0 (users agree not to identify speakers)",
+  "filters": "see scripts/prepare_training_v2.py docstring",
+  "per_video_cap": 40,
+  "rejections": {
+    "val:kept": 6686,
+    "val:duration": 1457,
+    "val:short_transcript": 43,
+    "val:music_word": 7,
+    "val:speaking_rate": 152,
+    "val:not_clean": 11176,
+    "train:duration": 61863,
+    "train:kept": 282713,
+    "train:music_word": 302,
+    "train:short_transcript": 3613,
+    "train:speaking_rate": 9801,
+    "train:repetitive": 75,
+    "train:not_clean": 517506
+  },
+  "train_hours": 25.0,
+  "val_hours": 1.5
+}

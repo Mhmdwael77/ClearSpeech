@@ -1,0 +1,28 @@
+{
+  "sources": {
+    "librispeech": "openslr/librispeech_asr@71cacbfb7e2354c4226d01e70d77d5fca3d04ba1 clean/train.100",
+    "masc": "pain/MASC@99bfbcb394b70e43d6f4ff21a9f61496808b3574",
+    "wham": "nguyenvulebinh/wham@32f5f99a4e1163ee3bc2d05e9b4789534a4ef4d6"
+  },
+  "en_eval_speakers_checked": 80,
+  "en_speaker_overlap_with_eval": [],
+  "en_train_val_speaker_overlap": [],
+  "ar_fleurs_sentences_checked": 427,
+  "ar_clips_removed_sentence_overlap": 0,
+  "ar_val_clips_removed_video_overlap": 0,
+  "ar_speaker_overlap_with_eval": "cannot be ruled out: FLEURS has no speaker IDs and MASC only video IDs; different sources (YouTube vs. read FLEURS recordings)",
+  "noise_overlap_with_eval": [],
+  "wham_recordings_in_both_train_and_val": [],
+  "hours": {
+    "en_train": 24.9,
+    "ar_train": 25.0,
+    "en_val": 1.83,
+    "ar_val": 1.5
+  },
+  "noise_hours": {
+    "train": 40.15,
+    "train_val": 4.33
+  },
+  "both_languages_present": true,
+  "passed": true
+}
