@@ -112,6 +112,32 @@ enhancement:
     tuning_snrs_db:
     - 10
     - 0
+  clearspeech_net_v3:
+    checkpoint: models/v3/clearspeech_net_v3/best.pt
+    device: auto
+    mask_floor: null
+    tuned_params_file: configs/tuned/v2/clearspeech_net_v3.json
+    tuning_grid:
+    - 0.2
+    - 0.4
+    - 0.6
+    - 0.8
+    tuning_snrs_db:
+    - 10
+    - 0
+  clearspeech_net_v4:
+    checkpoint: models/v4/clearspeech_net_v4/best.pt
+    device: auto
+    mask_floor: null
+    tuned_params_file: configs/tuned/v2/clearspeech_net_v4.json
+    tuning_grid:
+    - 0.2
+    - 0.4
+    - 0.6
+    - 0.8
+    tuning_snrs_db:
+    - 10
+    - 0
 training:
   en_root: data/train/LibriSpeech
   ar_root: data/train/fleurs_ar_eg
@@ -169,3 +195,32 @@ training_asr:
   max_minutes: 40
   lr: 5.0e-05
   out_dir: models/clearspeech_net_asr
+training_v3:
+  segment_s: 4.0
+  batch_size: 16
+  accum_steps: 1
+  steps_per_epoch: 500
+  val_samples: 256
+  max_epochs: 60
+  max_minutes: 300
+  lr: 0.001
+  log_whisper_distance: true
+  out_dir: models/v3/clearspeech_net_v3
+training_v4:
+  init_checkpoint: models/v3/clearspeech_net_v3/best.pt
+  asr_aware: true
+  whisper_model: small
+  feature_layers:
+  - 4
+  - 8
+  - 12
+  asr_weight: 0.1
+  segment_s: 4.0
+  batch_size: 8
+  accum_steps: 2
+  steps_per_epoch: 250
+  val_samples: 128
+  max_epochs: 20
+  max_minutes: 240
+  lr: 5.0e-05
+  out_dir: models/v4/clearspeech_net_v4
