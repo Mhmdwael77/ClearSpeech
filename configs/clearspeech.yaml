@@ -63,7 +63,8 @@ asr:
 
 # ----------------------------------------------------------------------------- enhancement
 enhancement:
-  methods: [none, spectral_gating, deepfilternet2, resample_control, clearspeech_net, clearspeech_net_asr]
+  methods: [none, spectral_gating, deepfilternet2, resample_control, clearspeech_net, clearspeech_net_asr,
+            clearspeech_net_v3, clearspeech_net_v4]
   enhance_clean: true                  # also run enhancers on clean speech (does enhancement hurt clean?)
   spectral_gating:
     tuned_params_file: configs/tuned/v2/spectral_gating.json   # v2 dev (200 utt); pilot-dev file configs/tuned_spectral_gating.json kept
@@ -89,6 +90,7 @@ enhancement:
     device: auto
     mask_floor: null                   # null = use dev-tuned value from tuned_params_file, else 0.1
     tuned_params_file: configs/tuned/v2/clearspeech_net.json   # v1 pilot tuning: configs/tuned_clearspeech_net.json
+    training_audit: data/manifests/train_audit.json   # audit of this model's training data (shown in the demos)
     tuning_grid: [0.2, 0.4, 0.6, 0.8]  # mask floors evaluated on the v2 DEV mixtures only
     tuning_snrs_db: [10, 0]
 
@@ -97,6 +99,7 @@ enhancement:
     device: auto
     mask_floor: null
     tuned_params_file: configs/tuned/v2/clearspeech_net_asr.json
+    training_audit: data/manifests/train_audit.json   # audit of this model's training data (shown in the demos)
     tuning_grid: [0.2, 0.4, 0.6, 0.8]
     tuning_snrs_db: [10, 0]
 
@@ -105,6 +108,7 @@ enhancement:
     device: auto
     mask_floor: null
     tuned_params_file: configs/tuned/v2/clearspeech_net_v3.json
+    training_audit: data/manifests/v2/train_audit.json   # audit of this model's training data (shown in the demos)
     tuning_grid: [0.2, 0.4, 0.6, 0.8, 0.9, 1.0]   # same range as the extended v1/v2 Arabic grid
     tuning_snrs_db: [10, 0]
   clearspeech_net_v4:                  # v4: v3 + ASR-aware fine-tuning (lr 5e-5)
@@ -112,6 +116,7 @@ enhancement:
     device: auto
     mask_floor: null
     tuned_params_file: configs/tuned/v2/clearspeech_net_v4.json
+    training_audit: data/manifests/v2/train_audit.json   # audit of this model's training data (shown in the demos)
     tuning_grid: [0.2, 0.4, 0.6, 0.8, 0.9, 1.0]   # same range as the extended v1/v2 Arabic grid
     tuning_snrs_db: [10, 0]
 

@@ -140,10 +140,14 @@ def create_app(cfg: dict | None = None, transcriber=None, enhancer_factory: Call
             s = json.loads(summ.read_text(encoding="utf-8"))
             out.update(parameters=s.get("parameters"), epochs=s.get("epochs_run"), best_epoch=s.get("best_epoch"),
                        val_si_sdr_improvement_db=s.get("final", {}).get("val_si_sdr_improvement_db"))
-        audit = ROOT / cfg["paths"]["manifests"] / "train_audit.json"
+        # each model names the separation audit of the data it was trained on (pilot vs. v2 50 h set)
+        audit = ROOT / cs.get("training_audit", Path(cfg["paths"]["manifests"]) / "train_audit.json")
         if audit.is_file():
             a = json.loads(audit.read_text(encoding="utf-8"))
-            out.update(train_hours=a.get("train_hours"), train_audit_passed=a.get("passed"))
+            hours = a.get("train_hours")
+            if hours is None and isinstance(a.get("hours"), dict):   # v2 audit: hours per language/split
+                hours = round(sum(v for k, v in a["hours"].items() if k.endswith("_train")), 2)
+            out.update(train_hours=hours, train_audit_passed=a.get("passed"))
         tuned = ROOT / cs["tuned_params_file"]
         if tuned.is_file():
             out["mask_floor"] = {k: v["best_params"]["mask_floor"]
