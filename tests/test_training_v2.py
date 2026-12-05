@@ -66,3 +66,15 @@ def test_train_v2_resumes_from_last_checkpoint(tmp_path):
     assert ck["epoch"] == 2 and "optimizer" in ck and "sampler_rng" in ck
     summary = json.loads((tmp_path / "model" / "training_summary.json").read_text())
     assert summary["epochs_run"] == 2
+
+
+def test_disk_sampler_drops_unreadable_files(tmp_path):
+    bad = tmp_path / "bad.flac"
+    bad.write_bytes(b"fLaC" + b"\x00" * 64)  # corrupt FLAC
+    speech = {"en": [(_wav(tmp_path / "a.flac", 2.0), 2 * SR), (str(bad), 2 * SR)]}
+    noise = [(str(bad), 2 * SR), (_wav(tmp_path / "n.flac", 1.0, noise=True), SR)]
+    smp = DiskMixtureSampler(speech, noise, {"segment_s": 0.5, "snr_range_db": [5, 5], "clean_prob": 0.0}, seed=1)
+    for _ in range(10):
+        noisy, clean, _ = smp.sample()
+        assert noisy.shape == (SR // 2,)
+    assert len(smp.noise) == 1 and len(smp.speech["en"]) == 1

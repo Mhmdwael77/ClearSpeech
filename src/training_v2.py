@@ -69,13 +69,26 @@ class DiskMixtureSampler:
         langs = sorted(self.speech)
         for _ in range(20):
             items = self.speech[langs[int(self.rng.integers(0, len(langs)))]]
-            path, frames = items[int(self.rng.integers(0, len(items)))]
-            clean = self._crop(path, frames, self.seg, loop=False)
+            j = int(self.rng.integers(0, len(items)))
+            path, frames = items[j]
+            try:
+                clean = self._crop(path, frames, self.seg, loop=False)
+            except Exception as exc:  # unreadable speech file: drop it (logged once) and draw again
+                print(f"[sampler] dropping unreadable speech file {path}: {exc}", flush=True)
+                items.pop(j)
+                continue
             ps = float(np.mean(clean ** 2))
             if ps > 1e-7:
                 break
-        npath, nframes = self.noise[int(self.rng.integers(0, len(self.noise)))]
-        noise = self._crop(npath, nframes, self.seg, loop=True)
+        while True:  # an unreadable noise file is dropped (logged once) instead of killing a long run
+            i = int(self.rng.integers(0, len(self.noise)))
+            npath, nframes = self.noise[i]
+            try:
+                noise = self._crop(npath, nframes, self.seg, loop=True)
+                break
+            except Exception as exc:
+                print(f"[sampler] dropping unreadable noise file {npath}: {exc}", flush=True)
+                self.noise.pop(i)
         if self.rng.random() < self.clean_prob or np.mean(noise ** 2) < 1e-10:
             snr, noisy = float("inf"), clean.copy()
         else:

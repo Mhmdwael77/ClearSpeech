@@ -90,6 +90,25 @@ def hashed_fraction(key: str, seed: int) -> float:
     return (zlib.crc32(f"{seed}:{key}".encode("utf-8")) % 100000) / 100000.0
 
 
+def write_flac_atomic(dst: Path, audio) -> None:
+    """Write to a temporary name and rename: a killed process never leaves a truncated file under dst."""
+    tmp = dst.with_name(dst.stem + ".part.flac")
+    sf.write(tmp, audio, SR, subtype="PCM_16", format="FLAC")
+    tmp.replace(dst)
+
+
+def audio_ok(path, max_frames: int = 16_000 * 3600) -> bool:
+    """Header sane (0 < frames < 1 h at 16 kHz) and the last second decodes (catches truncated files)."""
+    try:
+        fr = sf.info(path).frames
+        if not 0 < fr < max_frames:
+            return False
+        sf.read(path, start=max(0, fr - 16_000), dtype="float32")
+        return True
+    except Exception:
+        return False
+
+
 def load_state(path: Path, default: dict) -> dict:
     return json.loads(path.read_text(encoding="utf-8")) if path.is_file() else default
 
@@ -198,7 +217,7 @@ def wham(val_fraction: float, seed: int, max_shards: int) -> None:
                     audio = soxr.resample(audio, sr, SR, quality="HQ").astype(np.float32)
                 dst = root / "audio" / Path(r["utterance_id"]).with_suffix(".flac").name
                 if not dst.exists():
-                    sf.write(dst, audio, SR, subtype="PCM_16", format="FLAC")
+                    write_flac_atomic(dst, audio)
                 part = "train_val" if hashed_fraction(r["noise_file"], seed) < val_fraction else "train"
                 st["clips"].append({"utterance_id": r["utterance_id"], "recording": r["noise_file"], "orig_sr": sr,
                                     "dur": len(audio) / SR, "part": part, "path": dst.as_posix()})
@@ -306,7 +325,7 @@ def masc(target_h: float, val_h: float, per_video: int) -> None:
                         split_reasons[f"{split}:bad_audio"] += 1
                         continue
                     dst = d / (Path(name).stem + ".flac")
-                    sf.write(dst, audio, SR, subtype="PCM_16", format="FLAC")
+                    write_flac_atomic(dst, audio)
                     per_vid[video_id] += 1
                     hours += len(audio) / SR / 3600
                     rows.append({"file": name, "video_id": video_id, "text": text, "dur": len(audio) / SR,
@@ -386,6 +405,11 @@ def manifests() -> dict:
         utts[c["part"]].append(Utterance(Path(c["file"]).stem, f"video:{c['video_id']}", Path(c["path"]), c["text"],
                                          language="ar", dataset="masc", split=f"clean_{'train' if c['part'] == 'train' else 'dev'}",
                                          duration_s=round(c["dur"], 4), sample_rate=SR))
+    from concurrent.futures import ThreadPoolExecutor
+    with ThreadPoolExecutor(8) as ex:
+        bad_speech = {str(u.audio_path) for u, ok in zip([u for us in utts.values() for u in us],
+                      ex.map(lambda u: audio_ok(resolve_data_path(str(u.audio_path))), [u for us in utts.values() for u in us])) if not ok}
+    utts = {p: [u for u in us if str(u.audio_path) not in bad_speech] for p, us in utts.items()}
     for part, us in utts.items():
         write_manifest(us, mdir / f"train_speech_{part}.csv")
 
@@ -394,6 +418,10 @@ def manifests() -> dict:
                         c["path"], c["dur"], SR, "CC BY-NC 4.0 (research use only)") for c in wh["clips"]]
     musan_tr = read_noise_manifest(resolve_data_path("data/manifests/noise_train.csv"))
     noises += musan_tr
+    with ThreadPoolExecutor(8) as ex:
+        bad_noise = {n.path for n, ok in zip(noises, ex.map(lambda n: audio_ok(resolve_data_path(n.path)), noises)) if not ok}
+    noises = [n for n in noises if n.path not in bad_noise]
+    audit["corrupt_files_dropped"] = sorted(bad_speech | bad_noise)  # unreadable / truncated audio, excluded
     write_noise_manifest(noises, mdir / "noise_train.csv")
     eval_noise = {n.rel_path for n in read_noise_manifest(noise_manifest_path(cfg))}
     rec_part = defaultdict(set)

@@ -11,6 +11,9 @@
   "ar_clips_removed_sentence_overlap": 0,
   "ar_val_clips_removed_video_overlap": 0,
   "ar_speaker_overlap_with_eval": "cannot be ruled out: FLEURS has no speaker IDs and MASC only video IDs; different sources (YouTube vs. read FLEURS recordings)",
+  "corrupt_files_dropped": [
+    "C:/ClearSpeechData/train_v2/wham/audio/01co0312_0.92592_20ec010o_-0.92592.flac"
+  ],
   "noise_overlap_with_eval": [],
   "wham_recordings_in_both_train_and_val": [],
   "hours": {
