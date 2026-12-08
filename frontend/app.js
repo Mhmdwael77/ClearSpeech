@@ -23,6 +23,7 @@ const I18N = {
     warn_ref_ar: "Your reference transcript is in Arabic script, but the selected language is English.",
     warn_ref_latin: "Your reference transcript is not in Arabic script, but the selected language is Arabic.",
     warning: "Check the language",
+    warn_window: "The recording is {s} s long; ECHO C-T transcribes only the first {w} s. Cut longer recordings into shorter clips.",
     lang_en: "English", lang_ar: "Arabic",
     lg_del: "missing word", lg_ins: "extra word", lg_sub: "substituted",
     cs_desc: "Our own model: a compact neural mask trained by us at 16 kHz on clean/noisy pairs.",
@@ -31,7 +32,7 @@ const I18N = {
     m_clearspeech_net: "ClearSpeechNet (ours)",
     m_clearspeech_net_asr: "ClearSpeechNet-ASR (ours, v2)",
     m_clearspeech_net_v3: "ClearSpeechNet v3 (ours, 50 h)",
-    m_clearspeech_net_v4: "ClearSpeechNet v4 (ours, 50 h, ASR-aware)",
+    m_clearspeech_net_v4: "ClearSpeechNet (ours)",
     cs_v3_desc: "Our model trained on ~50 h (LibriSpeech + MASC) with WHAM! + MUSAN noise.",
     cs_v4_desc: "v3 fine-tuned so the frozen Whisper encoder hears enhanced speech like clean speech.",
     b_cs_v3: "v3: same network, ~50 h of training speech, WHAM! + MUSAN noise",
@@ -94,6 +95,7 @@ const I18N = {
     warn_ref_ar: "النص المرجعي مكتوب بالحروف العربية، لكن اللغة المختارة هي الإنجليزية.",
     warn_ref_latin: "النص المرجعي غير مكتوب بالحروف العربية، لكن اللغة المختارة هي العربية.",
     warning: "تحقق من اللغة",
+    warn_window: "مدة التسجيل {s} ثانية، وECHO C-T يكتب أول {w} ثانية فقط. قسّم التسجيلات الطويلة إلى مقاطع أقصر.",
     lang_en: "الإنجليزية", lang_ar: "العربية",
     lg_del: "كلمة ناقصة", lg_ins: "كلمة زائدة", lg_sub: "استبدال",
     cs_desc: "نموذجنا: شبكة قناع عصبية صغيرة درّبناها بأنفسنا على ١٦ كيلوهرتز من أزواج صوت نظيف ومشوّش.",
@@ -102,7 +104,7 @@ const I18N = {
     m_clearspeech_net: "ClearSpeechNet (نموذجنا)",
     m_clearspeech_net_asr: "ClearSpeechNet-ASR (نموذجنا، الإصدار ٢)",
     m_clearspeech_net_v3: "ClearSpeechNet v3 (نموذجنا، ٥٠ ساعة)",
-    m_clearspeech_net_v4: "ClearSpeechNet v4 (نموذجنا، ٥٠ ساعة، واعٍ بالتعرّف)",
+    m_clearspeech_net_v4: "ClearSpeechNet (نموذجنا)",
     cs_v3_desc: "نموذجنا مدرَّب على حوالي ٥٠ ساعة (LibriSpeech و MASC) مع ضوضاء WHAM! و MUSAN.",
     cs_v4_desc: "الإصدار ٣ مع إعادة تدريب بحيث يسمع مشفّر Whisper المجمّد الكلام المحسَّن كأنه نظيف.",
     b_cs_v3: "الإصدار ٣: نفس الشبكة، حوالي ٥٠ ساعة كلام تدريب، وضوضاء WHAM! و MUSAN",
@@ -147,9 +149,10 @@ const I18N = {
   },
 };
 
-const METHODS = ["none", "spectral_gating", "deepfilternet2", "resample_control", "clearspeech_net", "clearspeech_net_asr",
-  "clearspeech_net_v3", "clearspeech_net_v4"];
-const SERIES_VAR = { none: "--s1", spectral_gating: "--s2", deepfilternet2: "--s3", resample_control: "--s4", clearspeech_net: "--s5", clearspeech_net_asr: "--s6", clearspeech_net_v3: "--s7", clearspeech_net_v4: "--s8", original: "--s1" };
+// Final setup: one ClearSpeechNet (v4, method key clearspeech_net_v4 in the result tables; "clearspeech_net" on the
+// Try-it page). Archived v1-v3 rows stay in the stored result tables but are not shown here.
+const METHODS = ["none", "spectral_gating", "deepfilternet2", "resample_control", "clearspeech_net_v4"];
+const SERIES_VAR = { none: "--s1", spectral_gating: "--s2", deepfilternet2: "--s3", resample_control: "--s4", clearspeech_net: "--s5", clearspeech_net_v4: "--s5", original: "--s1" };
 const MARKERS = { none: "circle", spectral_gating: "square", deepfilternet2: "triangle", resample_control: "diamond",
   clearspeech_net: "triangleDown", clearspeech_net_asr: "plus", clearspeech_net_v3: "square", clearspeech_net_v4: "diamond" };
 const CONDITIONS = ["clean", "snr20", "snr10", "snr0"];
@@ -166,6 +169,11 @@ const fmtPct = (v, d = 1) => (v == null ? "–" : `${(v * 100).toFixed(d)}%`);
 const fmtSigned = (v, d = 1) => (v == null ? "–" : `${v > 0 ? "+" : v < 0 ? "−" : ""}${Math.abs(v * 100).toFixed(d)}%`);
 const condLabel = (c) => (c === "clean" ? t("c_clean") : `${c.replace("snr", "")} dB`);
 const methodLabel = (m) => t(`m_${m}`);
+// Results page: keep only the final setup's methods (the stored tables themselves are unchanged).
+const onlyShown = (rep) => {
+  const keep = (rows) => (rows || []).filter((r) => !r.method || METHODS.includes(r.method));
+  return { ...rep, summary: keep(rep.summary), comparisons: keep(rep.comparisons), target: keep(rep.target), by_noise: keep(rep.by_noise) };
+};
 
 function el(tag, attrs = {}, ...children) {
   const node = document.createElement(tag);
@@ -315,9 +323,6 @@ $("#try-form").addEventListener("submit", async (e) => {
   fd.append("spectral_gating", $("#use-sg").checked);
   fd.append("deepfilternet2", $("#use-df").checked);
   fd.append("clearspeech_net", $("#use-cs").checked);
-  fd.append("clearspeech_net_asr", $("#use-cs-asr").checked);
-  fd.append("clearspeech_net_v3", $("#use-cs-v3").checked);
-  fd.append("clearspeech_net_v4", $("#use-cs-v4").checked);
   fd.append("reference", $("#reference").value);
   const btn = $("#run-btn");
   btn.disabled = true;
@@ -356,7 +361,9 @@ function renderTry(res) {
   const langName = (c) => (I18N[uiLang][`lang_${c}`] ? t(`lang_${c}`) : c);
   const msgs = (res.warnings || []).map((w) => w.code === "language_mismatch"
     ? t("warn_lang").replace("{d}", langName(w.detected)).replace("{p}", Math.round(w.probability * 100)).replace("{s}", langName(res.language))
-    : t(w.found === "ar" ? "warn_ref_ar" : "warn_ref_latin"));
+    : w.code === "asr_window"
+      ? t("warn_window").replace("{s}", Math.round(w.seconds)).replace("{w}", Math.round(w.window_s))
+      : t(w.found === "ar" ? "warn_ref_ar" : "warn_ref_latin"));
   warn.hidden = !msgs.length;
   warn.replaceChildren(...(msgs.length ? [el("b", { text: `${t("warning")}: ` }), ...msgs.map((m, i) => el("span", { text: (i ? " " : "") + m }))] : []));
   const note = $("#ref-note");
@@ -414,7 +421,7 @@ async function loadReport() {
       api(`/api/runs/${encodeURIComponent(run)}/report?language=${lang}&part=${part}`),
       api(`/api/runs/${encodeURIComponent(run)}/examples?language=${lang}&part=${part}&condition=${exCond}`),
     ]);
-    report = rep; examples = ex; exShown = 6;
+    report = onlyShown(rep); examples = ex; exShown = 6;
     setStatus($("#res-status"), "");
     body.hidden = false;
     renderReport();
@@ -733,12 +740,7 @@ function renderHow() {
       branch("clearspeech_net", t("b_cs"), info.clearspeech_net?.available
         ? `${t("f_params")}: ${(info.clearspeech_net.parameters || 0).toLocaleString()} · ${t("f_hours")}: ${info.clearspeech_net.train_hours ?? "–"}`
           + (info.clearspeech_net.mask_floor ? ` · floor ${Object.entries(info.clearspeech_net.mask_floor).map(([k, v]) => `${k.toUpperCase()}=${v}`).join(", ")}` : "")
-        : t("cs_missing")),
-      branch("clearspeech_net_asr", t("b_cs_asr"), info.clearspeech_net_asr?.available
-        ? (info.clearspeech_net_asr.mask_floor ? `floor ${Object.entries(info.clearspeech_net_asr.mask_floor).map(([k, v]) => `${k.toUpperCase()}=${v}`).join(", ")}` : "")
-        : t("cs_missing")),
-      branch("clearspeech_net_v3", t("b_cs_v3"), info.clearspeech_net_v3?.available ? "" : t("cs_missing")),
-      branch("clearspeech_net_v4", t("b_cs_v4"), info.clearspeech_net_v4?.available ? "" : t("cs_missing")))),
+        : t("cs_missing")))),
     step(t("s5_t"), t("s5_p"), el("div", { class: "facts" },
       fact("Checkpoint", `whisper-${info.asr.model_name}`), fact(t("f_task"), info.asr.decoding.task),
       fact(t("f_lang"), Object.values(L).map((v) => v.whisper_language).join(" / ")),
@@ -761,10 +763,7 @@ route();
 (async () => {
   try {
     if (!info) info = await api("/api/info");
-    for (const [key, box, check, desc] of [["clearspeech_net", "#use-cs", "#cs-check", "#cs-desc"],
-      ["clearspeech_net_asr", "#use-cs-asr", "#cs-asr-check", "#cs-asr-desc"],
-      ["clearspeech_net_v3", "#use-cs-v3", "#cs-v3-check", "#cs-v3-desc"],
-      ["clearspeech_net_v4", "#use-cs-v4", "#cs-v4-check", "#cs-v4-desc"]]) {
+    for (const [key, box, check, desc] of [["clearspeech_net", "#use-cs", "#cs-check", "#cs-desc"]]) {
       const ok = !!info[key]?.available;
       $(box).disabled = !ok;
       $(check).classList.toggle("disabled", !ok);

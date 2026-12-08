@@ -1,8 +1,9 @@
 """ClearSpeech bilingual Gradio demo (English / Arabic).
 
-Upload a recording, choose the language, and compare Whisper Small transcripts of the
-original audio, spectral-gated audio and DeepFilterNet2-enhanced audio. WER/CER are shown
-only when the user supplies a reference transcript - never for arbitrary uploads.
+Upload a recording, choose the language, and compare transcripts of the original audio and its
+enhanced versions (spectral gating, DeepFilterNet2, ClearSpeechNet). English is transcribed by a
+frozen Whisper Small, Arabic by ECHO C-T (our Egyptian Arabic model). WER/CER are shown only when
+the user supplies a reference transcript - never for arbitrary uploads.
 
 Run:  python -m src.app            (then open the printed local URL)
 """
@@ -73,10 +74,28 @@ def read_upload(path: str) -> np.ndarray:
     return audio
 
 
+ASR_NAMES = {"whisper_small": "Whisper Small", "echo_ct": "ECHO C-T"}
+
+
+def app_clearspeech_net() -> str:
+    """The single ClearSpeechNet shown in the app/demo (config key; v4 = best on English dev)."""
+    return _cfg().get("app_clearspeech_net", "clearspeech_net_v4")
+
+
+def asr_name(language: str) -> str:
+    """Recognizer serving this language in the app: Whisper Small (EN) or ECHO C-T (AR)."""
+    routing = _cfg().get("app_asr", {})
+    return ASR_NAMES.get(routing.get(language, "whisper_small"), routing.get(language, "Whisper Small"))
+
+
 def analyze(audio_path: str | None, language: str, use_sg: bool = True, use_df: bool = True,
             reference: str = "", transcriber=None, enhancer_factory=None, out_dir: str | None = None,
-            use_cs: bool = False, use_cs_asr: bool = False, use_v3: bool = False, use_v4: bool = False) -> dict:
-    """Core demo logic (UI-independent, used by tests). Returns paths, transcripts and optional metrics."""
+            use_cs: bool = False, cs_method: str | None = None) -> dict:
+    """Core demo logic (UI-independent, used by tests). Returns paths, transcripts and optional metrics.
+
+    ``use_cs`` applies THE ClearSpeechNet (``app_clearspeech_net`` in the config, v4). Archived versions
+    (clearspeech_net, clearspeech_net_asr, clearspeech_net_v3) can still be passed as ``cs_method``.
+    """
     if not audio_path:
         raise ValueError("Please upload or record an audio file.")
     if language not in ("en", "ar"):
@@ -86,15 +105,13 @@ def analyze(audio_path: str | None, language: str, use_sg: bool = True, use_df: 
     audio = read_upload(audio_path)
     out_dir = Path(out_dir or tempfile.mkdtemp(prefix="clearspeech_"))
     versions = {"Original": (audio, 0.0, str(audio_path))}
-    for flag, method, label in ((use_sg, "spectral_gating", "Spectral gating"),
-                                (use_df, "deepfilternet2", "DeepFilterNet2"),
-                                (use_cs, "clearspeech_net", "ClearSpeechNet (ours)"),
-                                (use_cs_asr, "clearspeech_net_asr", "ClearSpeechNet-ASR (ours, v2)"),
-                                (use_v3, "clearspeech_net_v3", "ClearSpeechNet v3 (ours)"),
-                                (use_v4, "clearspeech_net_v4", "ClearSpeechNet v4 (ours)")):
+    for flag, method, key, label in ((use_sg, "spectral_gating", "spectral_gating", "Spectral gating"),
+                                     (use_df, "deepfilternet2", "deepfilternet2", "DeepFilterNet2"),
+                                     (use_cs, cs_method or app_clearspeech_net(), "clearspeech_net",
+                                      "ClearSpeechNet (ours)")):
         if flag:
             enhanced, t = timed_enhance(enhancer_factory(method, language), audio, SR)
-            path = save_audio(out_dir / f"{method}.wav", enhanced)
+            path = save_audio(out_dir / f"{key}.wav", enhanced)
             versions[label] = (enhanced, t, str(path))
 
     reference = (reference or "").strip()
@@ -115,30 +132,34 @@ def analyze(audio_path: str | None, language: str, use_sg: bool = True, use_df: 
     if window and len(audio) / SR > window:
         warnings.append({"code": "asr_window", "seconds": round(len(audio) / SR, 1), "window_s": window})
     return {"rows": rows, "audio_paths": audio_paths, "has_reference": bool(reference),
-            "duration_s": len(audio) / SR, "warnings": warnings}
+            "duration_s": len(audio) / SR, "warnings": warnings, "asr": asr_name(language)}
 
 
 def build_ui():
     import gradio as gr
 
-    def _run(audio_path, lang_label, use_sg, use_df, use_cs, use_v3, use_v4, reference):
+    def _run(audio_path, lang_label, use_sg, use_df, use_cs, reference):
         try:
             t0 = time.perf_counter()
-            res = analyze(audio_path, LANGUAGE_CHOICES[lang_label], use_sg, use_df, reference, use_cs=use_cs,
-                          use_v3=use_v3, use_v4=use_v4)
+            res = analyze(audio_path, LANGUAGE_CHOICES[lang_label], use_sg, use_df, reference, use_cs=use_cs)
         except (ValueError, AudioLoadError) as exc:
             raise gr.Error(str(exc))
         table = pd.DataFrame(res["rows"])
-        note = (f"Processed {res['duration_s']:.1f} s of audio in {time.perf_counter() - t0:.1f} s. "
+        note = (f"Recognizer: {res['asr']}. Processed {res['duration_s']:.1f} s of audio in "
+                f"{time.perf_counter() - t0:.1f} s. "
                 + ("WER/CER computed against your reference transcript (after language-specific normalization)."
                    if res["has_reference"] else
                    "No reference transcript provided, so no accuracy metrics are shown."))
+        for w in res["warnings"]:
+            if w["code"] == "asr_window":
+                note += (f" Warning: the recording is {w['seconds']:.0f} s long; ECHO C-T transcribes only the "
+                         f"first {w['window_s']:.0f} s. Cut longer recordings into shorter clips.")
         ap = res["audio_paths"]
-        return (ap.get("Spectral gating"), ap.get("DeepFilterNet2"), ap.get("ClearSpeechNet (ours)"),
-                ap.get("ClearSpeechNet v3 (ours)"), ap.get("ClearSpeechNet v4 (ours)"), table, note)
+        return ap.get("Spectral gating"), ap.get("DeepFilterNet2"), ap.get("ClearSpeechNet (ours)"), table, note
 
     with gr.Blocks(title="ClearSpeech") as demo:
-        gr.Markdown("# ClearSpeech\nSpeech enhancement before Whisper Small - English & Arabic. "
+        gr.Markdown("# ClearSpeech\nEnglish: speech enhancement before a frozen Whisper Small. "
+                    "Arabic: ECHO C-T, our Egyptian Arabic recognizer (Whisper Large-v3 Turbo fine-tuned with LoRA). "
                     "Upload a recording, pick its language, and compare transcripts.")
         with gr.Row():
             with gr.Column():
@@ -147,21 +168,16 @@ def build_ui():
                 lang = gr.Radio(list(LANGUAGE_CHOICES), value="English", label="Language")
                 use_sg = gr.Checkbox(value=True, label="Apply spectral gating")
                 use_df = gr.Checkbox(value=True, label="Apply DeepFilterNet2")
-                use_cs = gr.Checkbox(value=False, label="Apply ClearSpeechNet v1 (our model)")
-                use_v3 = gr.Checkbox(value=False, label="Apply ClearSpeechNet v3 (our model, 50 h)")
-                use_v4 = gr.Checkbox(value=False, label="Apply ClearSpeechNet v4 (our model, 50 h, ASR-aware)")
+                use_cs = gr.Checkbox(value=False, label="Apply ClearSpeechNet (our model)")
                 ref = gr.Textbox(label="Reference transcript (optional, enables WER/CER)", lines=3)
                 btn = gr.Button("Transcribe", variant="primary")
             with gr.Column():
                 sg_out = gr.Audio(label="Spectral gating output", type="filepath", interactive=False)
                 df_out = gr.Audio(label="DeepFilterNet2 output", type="filepath", interactive=False)
-                cs_out = gr.Audio(label="ClearSpeechNet v1 output", type="filepath", interactive=False)
-                v3_out = gr.Audio(label="ClearSpeechNet v3 output", type="filepath", interactive=False)
-                v4_out = gr.Audio(label="ClearSpeechNet v4 output", type="filepath", interactive=False)
+                cs_out = gr.Audio(label="ClearSpeechNet output", type="filepath", interactive=False)
         table = gr.Dataframe(label="Transcripts", wrap=True)
         note = gr.Markdown()
-        btn.click(_run, [audio_in, lang, use_sg, use_df, use_cs, use_v3, use_v4, ref],
-                  [sg_out, df_out, cs_out, v3_out, v4_out, table, note])
+        btn.click(_run, [audio_in, lang, use_sg, use_df, use_cs, ref], [sg_out, df_out, cs_out, table, note])
     return demo
 
 

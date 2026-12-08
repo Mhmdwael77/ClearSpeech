@@ -41,9 +41,9 @@ ROOT = Path(__file__).resolve().parents[1]
 FRONTEND_DIR = ROOT / "frontend"
 MAX_UPLOAD_BYTES = 50 * 1024 * 1024
 MAX_JOBS_KEPT = 30
+# "clearspeech_net" is THE ClearSpeechNet of the app (config app_clearspeech_net = v4); v1-v3 are archived.
 VERSION_KEYS = {"Original": "original", "Spectral gating": "spectral_gating", "DeepFilterNet2": "deepfilternet2",
-                "ClearSpeechNet (ours)": "clearspeech_net", "ClearSpeechNet-ASR (ours, v2)": "clearspeech_net_asr",
-                "ClearSpeechNet v3 (ours)": "clearspeech_net_v3", "ClearSpeechNet v4 (ours)": "clearspeech_net_v4"}
+                "ClearSpeechNet (ours)": "clearspeech_net"}
 _JOB_RE = re.compile(r"^[0-9a-f]{32}$")
 _ALLOWED_SUFFIXES = {".wav", ".flac", ".mp3", ".ogg", ".webm", ".m4a", ".mp4", ".opus", ".aac"}
 
@@ -103,6 +103,7 @@ def create_app(cfg: dict | None = None, transcriber=None, enhancer_factory: Call
     jobs_dir.mkdir(parents=True, exist_ok=True)
     gpu_lock = threading.Lock()
     state = {"transcriber": transcriber}
+    app_cs = cfg.get("app_clearspeech_net", "clearspeech_net_v4")  # the single ClearSpeechNet shown in the app
 
     app = FastAPI(title="ClearSpeech", docs_url="/api/docs", openapi_url="/api/openapi.json")
 
@@ -196,10 +197,7 @@ def create_app(cfg: dict | None = None, transcriber=None, enhancer_factory: Call
                                 for lang, e in tuned.get("languages", {}).items()},
             "deepfilternet2": cfg["enhancement"]["deepfilternet2"],
             "resample_control": cfg["enhancement"]["resample_control"],
-            "clearspeech_net": clearspeech_net_info(),
-            "clearspeech_net_asr": clearspeech_net_info("clearspeech_net_asr"),
-            "clearspeech_net_v3": clearspeech_net_info("clearspeech_net_v3"),
-            "clearspeech_net_v4": clearspeech_net_info("clearspeech_net_v4"),
+            "clearspeech_net": {**clearspeech_net_info(app_cs), "method": app_cs},
             "normalization": cfg["evaluation"]["normalization"],
             "bootstrap_samples": cfg["evaluation"]["bootstrap_samples"],
             "dataset_audits": audits,
@@ -212,14 +210,11 @@ def create_app(cfg: dict | None = None, transcriber=None, enhancer_factory: Call
     @app.post("/api/transcribe")
     def transcribe(file: UploadFile = File(...), language: str = Form("en"), spectral_gating: bool = Form(True),
                    deepfilternet2: bool = Form(True), reference: str = Form(""),
-                   clearspeech_net: bool = Form(False), clearspeech_net_asr: bool = Form(False),
-                   clearspeech_net_v3: bool = Form(False), clearspeech_net_v4: bool = Form(False)):
+                   clearspeech_net: bool = Form(False)):
         if language not in cfg["languages"]:
             raise HTTPException(400, "language must be 'en' or 'ar'")
-        for flag, meth in ((clearspeech_net, "clearspeech_net"), (clearspeech_net_asr, "clearspeech_net_asr"),
-                           (clearspeech_net_v3, "clearspeech_net_v3"), (clearspeech_net_v4, "clearspeech_net_v4")):
-            if flag and enhancer_factory is None and not cs_checkpoint(meth).is_file():
-                raise HTTPException(409, f"{meth} is not trained yet (run scripts/train_enhancer.py)")
+        if clearspeech_net and enhancer_factory is None and not cs_checkpoint(app_cs).is_file():
+            raise HTTPException(409, f"{app_cs} is not trained yet (run scripts/train_enhancer.py)")
         suffix = Path(file.filename or "upload.wav").suffix.lower() or ".wav"
         if suffix not in _ALLOWED_SUFFIXES:
             raise HTTPException(400, f"Unsupported file type '{suffix}'")
@@ -241,8 +236,7 @@ def create_app(cfg: dict | None = None, transcriber=None, enhancer_factory: Call
             with gpu_lock:
                 res = analyze(str(upload), language, spectral_gating, deepfilternet2, reference,
                               transcriber=get_transcriber(), enhancer_factory=enhancer_factory,
-                              out_dir=str(job_dir), use_cs=clearspeech_net, use_cs_asr=clearspeech_net_asr,
-                              use_v3=clearspeech_net_v3, use_v4=clearspeech_net_v4)
+                              out_dir=str(job_dir), use_cs=clearspeech_net, cs_method=app_cs)
                 detected = None
                 asr = get_transcriber()
                 if hasattr(asr, "detect_language"):
@@ -271,7 +265,7 @@ def create_app(cfg: dict | None = None, transcriber=None, enhancer_factory: Call
                 v.update(wer=s.wer, cer=s.cer, alignment=word_alignment(ref_n, hyp_n))
             versions.append(v)
         warnings = language_warnings(language, detected, reference) + res.get("warnings", [])
-        return _clean({"job": job, "language": language, "duration_s": res["duration_s"],
+        return _clean({"job": job, "language": language, "asr": res.get("asr"), "duration_s": res["duration_s"],
                        "has_reference": res["has_reference"], "reference_normalized": ref_n, "versions": versions,
                        "detected_language": detected, "warnings": warnings})
 

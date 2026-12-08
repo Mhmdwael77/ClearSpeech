@@ -9,3 +9,5 @@ models/**/*.pt
 
 # ECHO C-T LoRA adapter: its README forbids publishing or uploading it. Never commit.
 models/echo_ct/
+# archived ClearSpeechNet checkpoints (v1-v3): kept on disk, never committed, like models/**/*.pt
+archive/**/*.pt

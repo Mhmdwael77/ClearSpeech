@@ -75,11 +75,13 @@ echo_ct:                               # our Egyptian Arabic model; loaded exact
   cache_dir: null                      # null = $CLEARSPEECH_DATA_DIR/hf_cache when set, else HF default
   device: auto
   window_s: 30                         # one 30 s window; longer Arabic audio is cut off (UI warns)
+app_clearspeech_net: clearspeech_net_v4  # the single "ClearSpeechNet" in the app/demo (v4, chosen on English dev)
 
 # ----------------------------------------------------------------------------- enhancement
 enhancement:
-  methods: [none, spectral_gating, deepfilternet2, resample_control, clearspeech_net, clearspeech_net_asr,
-            clearspeech_net_v3, clearspeech_net_v4]
+  # Default run = the final setup. v1-v3 (clearspeech_net, clearspeech_net_asr, clearspeech_net_v3) are archived
+  # (archive/README.md) but still loadable: pass them with --methods to re-run them.
+  methods: [none, spectral_gating, deepfilternet2, resample_control, clearspeech_net_v4]
   enhance_clean: true                  # also run enhancers on clean speech (does enhancement hurt clean?)
   spectral_gating:
     tuned_params_file: configs/tuned/v2/spectral_gating.json   # v2 dev (200 utt); pilot-dev file configs/tuned_spectral_gating.json kept
@@ -100,33 +102,33 @@ enhancement:
     atten_lim_db: null                 # null = no attenuation limit
   resample_control:
     intermediate_sr: 48000             # 16k -> 48k -> 16k, same resampler as DeepFilterNet2 path
-  clearspeech_net:                     # OUR model (trained by scripts/train_enhancer.py)
-    checkpoint: models/clearspeech_net/best.pt
+  clearspeech_net:                     # ARCHIVED v1 (pilot 2.25 h, spectral loss); see archive/README.md
+    checkpoint: archive/clearspeech_net_v1/best.pt
     device: auto
     mask_floor: null                   # null = use dev-tuned value from tuned_params_file, else 0.1
-    tuned_params_file: configs/tuned/v2/clearspeech_net.json   # v1 pilot tuning: configs/tuned_clearspeech_net.json
+    tuned_params_file: archive/clearspeech_net_v1/tuned/clearspeech_net.json   # pilot tuning: archive/clearspeech_net_v1/tuned/pilot_clearspeech_net.json
     training_audit: data/manifests/train_audit.json   # audit of this model's training data (shown in the demos)
     tuning_grid: [0.2, 0.4, 0.6, 0.8]  # mask floors evaluated on the v2 DEV mixtures only
     tuning_snrs_db: [10, 0]
 
-  clearspeech_net_asr:                 # OUR model v2: fine-tuned with the ASR-aware (Whisper-encoder) loss
-    checkpoint: models/clearspeech_net_asr/best.pt
+  clearspeech_net_asr:                 # ARCHIVED v2 (pilot 2.25 h, ASR-aware fine-tune of v1)
+    checkpoint: archive/clearspeech_net_v2/best.pt
     device: auto
     mask_floor: null
-    tuned_params_file: configs/tuned/v2/clearspeech_net_asr.json
+    tuned_params_file: archive/clearspeech_net_v2/tuned/clearspeech_net_asr.json
     training_audit: data/manifests/train_audit.json   # audit of this model's training data (shown in the demos)
     tuning_grid: [0.2, 0.4, 0.6, 0.8]
     tuning_snrs_db: [10, 0]
 
-  clearspeech_net_v3:                  # v3: v1 recipe on ~50 h (LibriSpeech 25 h + MASC 25 h, WHAM! + MUSAN noise)
-    checkpoint: models/v3/clearspeech_net_v3/best.pt
+  clearspeech_net_v3:                  # ARCHIVED v3: v1 recipe on ~50 h (LibriSpeech 25 h + MASC 25 h, WHAM! + MUSAN noise)
+    checkpoint: archive/clearspeech_net_v3/best.pt
     device: auto
     mask_floor: null
-    tuned_params_file: configs/tuned/v2/clearspeech_net_v3.json
+    tuned_params_file: archive/clearspeech_net_v3/tuned/clearspeech_net_v3.json
     training_audit: data/manifests/v2/train_audit.json   # audit of this model's training data (shown in the demos)
     tuning_grid: [0.2, 0.4, 0.6, 0.8, 0.9, 1.0]   # same range as the extended v1/v2 Arabic grid
     tuning_snrs_db: [10, 0]
-  clearspeech_net_v4:                  # v4: v3 + ASR-aware fine-tuning (lr 5e-5)
+  clearspeech_net_v4:                  # THE ClearSpeechNet: v3 + ASR-aware fine-tuning (lr 5e-5); best on English dev
     checkpoint: models/v4/clearspeech_net_v4/best.pt
     device: auto
     mask_floor: null
@@ -179,7 +181,7 @@ evaluation:
 
 # ----------------------------------------------------------------------------- ASR-aware fine-tuning (v2)
 training_asr:                          # overrides 'training' when run with --asr-aware
-  init_checkpoint: models/clearspeech_net/best.pt
+  init_checkpoint: archive/clearspeech_net_v1/best.pt   # v1 (archived)
   whisper_model: small                 # frozen encoder used only inside the loss
   feature_layers: [4, 8, 12]
   asr_weight: 0.1
@@ -206,7 +208,7 @@ training_v3:                           # same architecture + v1 recipe (spectral
   log_whisper_distance: true
   out_dir: models/v3/clearspeech_net_v3
 training_v4:                           # ASR-aware fine-tune of v3 at the known-stable rate
-  init_checkpoint: models/v3/clearspeech_net_v3/best.pt
+  init_checkpoint: archive/clearspeech_net_v3/best.pt   # v3 (archived)
   asr_aware: true
   whisper_model: small
   feature_layers: [4, 8, 12]
