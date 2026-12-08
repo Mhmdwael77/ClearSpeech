@@ -74,9 +74,23 @@ $PY -m src.experiment --languages en ar --parts test dev --methods clearspeech_n
 $PY -m src.report --run-name 2026-12-04_v2
 ```
 
-## 6. Demos
+## 6. ECHO C-T (Arabic recognizer of the app; never re-trained or published here)
 
 ```bash
-$PY -m src.api        # web app (frontend/), all versions incl. v3/v4 selectable
-$PY -m src.app        # Gradio demo
+$PY -m pip install "transformers==5.8.0" "peft==0.21.2" accelerate   # torch unchanged; see results/env/
+mkdir -p models/echo_ct && cp -r <ECHO folder>/adapter models/echo_ct/   # git-ignored: never commit or upload
+# base model, pinned, cached outside OneDrive (about 1.6 GB, resumable):
+$PY -c "from huggingface_hub import snapshot_download as s; s('openai/whisper-large-v3-turbo', revision='41f01f3fe87f28c78e2fbf8b568835947dd65ed9', cache_dir='C:/ClearSpeechData/hf_cache')"
+$PY -m pytest -q tests/test_echo_ct.py
+```
+
+The result tables are NOT re-run with ECHO C-T: `src.experiment` keeps Whisper Small for both languages.
+ClearSpeechNet v1-v3 are archived (`archive/README.md`); the default method list is the final setup, so the
+Phase 1 script names its methods explicitly.
+
+## 7. Demos
+
+```bash
+$PY -m src.api        # web app (frontend/): EN -> Whisper Small (+ ClearSpeechNet v4), AR -> ECHO C-T
+$PY -m src.app        # Gradio demo, same routing
 ```

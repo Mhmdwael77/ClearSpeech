@@ -8,7 +8,26 @@ noise at 20/10/0 dB SNR, and on that noisy speech after **Spectral Gating**, **D
 or a **16 kHz -> 48 kHz -> 16 kHz resampling-only control**. English and Arabic are run through the
 same design and are always reported separately.
 
-## Pipeline
+## Final setup
+
+| Language | Front-end | Recognizer (app and demo) |
+|---|---|---|
+| English | ClearSpeechNet **v4** (optional), chosen on the English dev set | Whisper Small, frozen |
+| Arabic | enhancers optional | **ECHO C-T**: Whisper Large-v3 Turbo **fine-tuned** with a LoRA adapter (rank 16) on Egyptian Arabic (ECHO recordings + MGB-3) |
+
+* **All result tables (English and Arabic) were measured with Whisper Small** by `src.experiment` and were
+  **not** re-run with ECHO C-T. ECHO C-T's own numbers (MGB-3 test, from its README): 30.53% WER / 15.53% CER,
+  vs 45.95% / 26.51% for Whisper Large-v3 Turbo without the adapter.
+* ECHO C-T is loaded exactly as its `transcribe.py` does (base `openai/whisper-large-v3-turbo` @ `41f01f3f` +
+  `PeftModel.from_pretrained(adapter).merge_and_unload()`, fp16 on GPU) and decoded with `language="ar"`,
+  `task="transcribe"`, `num_beams=5`, `do_sample=False`, no timestamps, one 30 s window (the app warns for longer
+  Arabic audio). Code: `src/echo_ct.py`; routing by language: `src/asr_router.py` (one recognizer on the 4 GB GPU
+  at a time).
+* **The ECHO C-T adapter must never be published or uploaded** (its README: volunteer recordings + MGB-3).
+  It lives in `models/echo_ct/adapter/`, which is git-ignored; copy it there from the ECHO folder.
+* ClearSpeechNet v1-v3 are archived in `archive/` (see `archive/README.md`), still loadable.
+
+## Pipeline (experiments: every result table)
 
 ```
 speech manifest (EN: LibriSpeech | AR: Common Voice / FLEURS pilot)
@@ -268,7 +287,7 @@ and evaluates it in exactly the same pipeline (method `clearspeech_net`).
 * Loss: compressed spectral loss (0.7 × magnitude + 0.3 × complex, exponent 0.3).
 * Optimiser: AdamW with a one-cycle learning-rate schedule, mixed precision, a fixed seed, and a 45-minute time limit.
 * The best checkpoint is chosen by validation loss. Validation SI-SDR improvement is logged in
-  `models/clearspeech_net/history.csv`.
+  `archive/clearspeech_net_v1/history.csv` (v1 is archived).
 
 ```bash
 python scripts/prepare_librispeech_sample.py --split train-clean-100 --max-speakers 30 --max-utts-per-chapter 30 --out-root data/train
@@ -350,7 +369,7 @@ What the pilot shows (with 20 utterances, so CIs are wide):
   (layers 4, 8 and 12) for enhanced speech match those for clean speech (`src/asr_loss.py`). Whisper itself
   is not trained.
 * First attempt: at lr 3e-4 the pretrained model was destabilised (log kept in
-  `models/clearspeech_net_asr/train_lr3e-4.log`).
+  `archive/clearspeech_net_v2/train_lr3e-4.log`).
 * Successful run: at lr 5e-5, 15 epochs (about 15 min), the Whisper-feature distance on validation dropped
   from 0.459 (v1) to 0.416 (unenhanced noisy audio: 0.584), at a small SI-SDR cost (+4.95 → +4.39 dB).
 * Dev-tuned mask floors: EN 0.4, AR 0.6. The Arabic value is at the grid edge, and the Arabic dev curve is
