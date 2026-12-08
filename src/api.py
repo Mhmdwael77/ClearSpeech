@@ -109,8 +109,8 @@ def create_app(cfg: dict | None = None, transcriber=None, enhancer_factory: Call
     # ------------------------------------------------------------------ helpers
     def get_transcriber():
         if state["transcriber"] is None:
-            from .experiment import build_transcriber
-            state["transcriber"] = build_transcriber(cfg)
+            from .asr_router import build_app_transcriber  # EN -> Whisper Small, AR -> ECHO C-T
+            state["transcriber"] = build_app_transcriber(cfg)
         return state["transcriber"]
 
     def run_dir(run: str) -> Path:
@@ -154,6 +154,20 @@ def create_app(cfg: dict | None = None, transcriber=None, enhancer_factory: Call
                                  for k, v in json.loads(tuned.read_text(encoding="utf-8"))["languages"].items()}
         return out
 
+    def app_asr_info() -> dict:
+        """Which recognizer serves each language in the app (results tables: Whisper Small for both)."""
+        from .echo_ct import adapter_available
+
+        e = cfg.get("echo_ct", {})
+        adapter = Path(e.get("adapter_dir", "models/echo_ct/adapter"))
+        adapter = adapter if adapter.is_absolute() else ROOT / adapter
+        routing = cfg.get("app_asr", {"en": "whisper_small", "ar": "whisper_small"})
+        return {"en": routing.get("en", "whisper_small"), "ar": routing.get("ar", "whisper_small"),
+                "echo_ct": {"base_model": e.get("base_model"), "revision": e.get("revision"),
+                            "adapter_available": adapter_available(adapter), "lora_rank": 16,
+                            "window_s": e.get("window_s", 30)},
+                "results_measured_with": "whisper_small"}
+
     # ------------------------------------------------------------------ info
     @app.get("/api/info")
     def info():
@@ -174,6 +188,7 @@ def create_app(cfg: dict | None = None, transcriber=None, enhancer_factory: Call
                           for k, v in cfg["languages"].items()},
             "snrs_db": cfg["mixing"]["snrs_db"], "peak_limit": cfg["mixing"]["peak_limit"],
             "methods": cfg["enhancement"]["methods"], "asr": cfg["asr"], "seed": cfg["seed"],
+            "app_asr": app_asr_info(),
             "noise": {"source": cfg["noise"]["source"], "categories": cfg["noise"]["categories"],
                       "files_per_category_per_part": cfg["noise"]["files_per_category_per_part"],
                       "audit": json.loads(noise_audit.read_text(encoding="utf-8")) if noise_audit.is_file() else None},
@@ -232,7 +247,11 @@ def create_app(cfg: dict | None = None, transcriber=None, enhancer_factory: Call
                 asr = get_transcriber()
                 if hasattr(asr, "detect_language"):
                     try:
-                        detected = asr.detect_language(read_upload(str(upload)))
+                        audio_in = read_upload(str(upload))
+                        try:  # the router detects with the backend serving this language
+                            detected = asr.detect_language(audio_in, language=language)
+                        except TypeError:  # a plain WhisperTranscriber takes no language
+                            detected = asr.detect_language(audio_in)
                     except Exception:  # detection is advisory only
                         detected = None
         except (ValueError, AudioLoadError) as exc:
@@ -251,7 +270,7 @@ def create_app(cfg: dict | None = None, transcriber=None, enhancer_factory: Call
                 s = score_utterance(ref_n, hyp_n)  # unrounded, same normalized texts as the alignment
                 v.update(wer=s.wer, cer=s.cer, alignment=word_alignment(ref_n, hyp_n))
             versions.append(v)
-        warnings = language_warnings(language, detected, reference)
+        warnings = language_warnings(language, detected, reference) + res.get("warnings", [])
         return _clean({"job": job, "language": language, "duration_s": res["duration_s"],
                        "has_reference": res["has_reference"], "reference_normalized": ref_n, "versions": versions,
                        "detected_language": detected, "warnings": warnings})

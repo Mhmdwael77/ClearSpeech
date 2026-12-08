@@ -61,6 +61,21 @@ asr:
     condition_on_previous_text: false
     fp16: null
 
+# ----------------------------------------------------------------------------- web app / demo ASR
+# The app and the Gradio demo pick the recognizer by language. Experiments (src.experiment) keep
+# Whisper Small (section asr above) for BOTH languages: every result table was measured with it.
+app_asr:
+  en: whisper_small                    # frozen Whisper Small (section asr)
+  ar: echo_ct                          # ECHO C-T (section echo_ct); "whisper_small" for comparison only
+  exclusive_gpu: true                  # 4 GB GPU: only one recognizer loaded at a time
+echo_ct:                               # our Egyptian Arabic model; loaded exactly as ECHO's transcribe.py
+  base_model: openai/whisper-large-v3-turbo
+  revision: 41f01f3fe87f28c78e2fbf8b568835947dd65ed9
+  adapter_dir: models/echo_ct/adapter  # LoRA rank 16; git-ignored, never published (adapter README)
+  cache_dir: null                      # null = $CLEARSPEECH_DATA_DIR/hf_cache when set, else HF default
+  device: auto
+  window_s: 30                         # one 30 s window; longer Arabic audio is cut off (UI warns)
+
 # ----------------------------------------------------------------------------- enhancement
 enhancement:
   methods: [none, spectral_gating, deepfilternet2, resample_control, clearspeech_net, clearspeech_net_asr,

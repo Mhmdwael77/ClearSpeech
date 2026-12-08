@@ -21,7 +21,7 @@ from .audio_io import AudioLoadError, load_audio, save_audio
 from .config import load_config
 from .enhancement import build_enhancer, timed_enhance
 from .evaluation import score_utterance
-from .experiment import build_transcriber, load_clearspeech_net_params, load_spectral_gating_params
+from .experiment import load_clearspeech_net_params, load_spectral_gating_params
 from .text_normalization import get_normalizer
 
 logger = logging.getLogger("clearspeech.app")
@@ -37,7 +37,10 @@ def _cfg() -> dict:
 
 @lru_cache(maxsize=1)
 def _transcriber():
-    return build_transcriber(_cfg())
+    """English -> Whisper Small, Arabic -> ECHO C-T (built lazily, one on the GPU at a time)."""
+    from .asr_router import build_app_transcriber
+
+    return build_app_transcriber(_cfg())
 
 
 @lru_cache(maxsize=4)
@@ -107,8 +110,12 @@ def analyze(audio_path: str | None, language: str, use_sg: bool = True, use_df: 
             s = score_utterance(normalize(reference), normalize(res.text))
             row.update({"WER": round(s.wer * 100, 2), "CER": round(s.cer * 100, 2)})
         rows.append(row)
+    warnings = []
+    window = transcriber.window_s(language) if hasattr(transcriber, "window_s") else None
+    if window and len(audio) / SR > window:
+        warnings.append({"code": "asr_window", "seconds": round(len(audio) / SR, 1), "window_s": window})
     return {"rows": rows, "audio_paths": audio_paths, "has_reference": bool(reference),
-            "duration_s": len(audio) / SR}
+            "duration_s": len(audio) / SR, "warnings": warnings}
 
 
 def build_ui():

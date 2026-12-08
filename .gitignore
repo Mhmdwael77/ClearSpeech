@@ -6,3 +6,6 @@ __pycache__/
 # large / regenerable artefacts (rebuilt by the scripts; see README "Reproduce")
 data/
 models/**/*.pt
+
+# ECHO C-T LoRA adapter: its README forbids publishing or uploading it. Never commit.
+models/echo_ct/
