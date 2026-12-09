@@ -4,19 +4,19 @@
 // ------------------------------------------------------------------ i18n
 const I18N = {
   en: {
-    tagline: "Baselines × Whisper Small · Ours: ClearSpeechNet (+ ECHO C-T for Arabic)",
+    tagline: "Speech enhancement for noise-robust recognition in English and Arabic",
     nav_try: "Try it", nav_results: "Results", nav_how: "How it works",
     try_eyebrow: "Live demo", try_title: "Hear the difference, read the difference",
-    try_lead: "Upload or record a clip and pick its language. The baselines (original, spectral gating, DeepFilterNet2) are transcribed by a frozen Whisper Small. Ours is ClearSpeechNet followed by Whisper Small in English, or by ECHO C-T, our Egyptian Arabic recognizer, in Arabic.",
+    try_lead: "Upload or record a clip. ClearSpeech cleans it with our pipeline and with two baseline enhancers, transcribes every version, and lays them side by side so you can listen and compare.",
     audio: "Recording", drop_title: "Drop an audio file here or click to browse", drop_hint: "WAV, FLAC, MP3, OGG, WebM · up to 5 minutes",
     record: "Record", stop: "Stop", no_file: "No file selected", recorded: "Microphone recording",
-    spoken_language: "Spoken language", enhancement: "Enhancement to compare",
+    spoken_language: "Spoken language", enhancement: "Versions to compare",
     sg_desc: "Classical frequency-domain noise suppression (settings tuned on dev data).",
     df_desc: "Pretrained neural enhancer, runs at 48 kHz then back to 16 kHz.",
     reference: "Reference transcript (optional)", reference_hint: "Only with a reference can WER/CER be computed. Without one, no accuracy numbers are shown.",
-    run: "Transcribe & compare", running: "Running Whisper Small", first_load: "the first request also loads the models",
+    run: "Transcribe & compare", running: "Transcribing", first_load: "the first request also loads the models",
     need_file: "Please choose or record an audio file first.", done: "Done in", seconds: "s",
-    empty_try: "Results appear here: an audio player and transcript for each version.",
+    empty_try: "Your results appear here: every version with its waveform, a player and its transcript.",
     ref_yes: "WER and CER are computed against your reference after language-specific normalization. Highlights show word errors in each transcript.",
     ref_no: "No reference transcript was given, so accuracy metrics are not shown. Compare the transcripts by listening.",
     warn_lang: "Whisper detects {d} speech ({p}%), but the selected language is {s}. Forcing the wrong language makes Whisper transliterate or translate, so the scores are meaningless. Switch the language and run again.",
@@ -74,22 +74,26 @@ const I18N = {
     f_task: "Task", f_temp: "Temperature", f_beam: "Beam size", f_lang: "Language", f_device: "Device", f_tuned: "Tuned on dev",
     f_boot: "Bootstrap resamples", on: "on", off: "off", cpu: "CPU",
     footer: "ClearSpeech · DSAI 456 Speech Recognition, Zewail City. Result tables: Whisper Small, both languages, 200 test utterances each; see confidence intervals.",
+    sec_ours: "Our pipeline", sec_base: "Baselines", base_note: "Each transcribed by a frozen Whisper Small",
+    ours_note_en: "ClearSpeechNet, then Whisper Small", ours_note_ar: "ClearSpeechNet, then ECHO C-T",
+    d_better: "fewer word errors than the original audio", d_worse: "more word errors than the original audio",
+    d_same: "Same word error rate as the original audio", d_unit: "pts WER", play: "Play", pause: "Pause",
     err_network: "Could not reach the ClearSpeech server. Is python -m src.api running?",
   },
   ar: {
-    tagline: "المقارنات × Whisper Small · نموذجنا: ClearSpeechNet (+ ECHO C-T للعربية)",
+    tagline: "تحسين الكلام لتعرّف أدق وسط الضوضاء، بالإنجليزية والعربية",
     nav_try: "جرّب", nav_results: "النتائج", nav_how: "كيف يعمل",
     try_eyebrow: "تجربة مباشرة", try_title: "اسمع الفرق واقرأ الفرق",
-    try_lead: "ارفع مقطعًا صوتيًا أو سجّله واختر لغته. المقارنات (الأصلي، البوابة الطيفية، DeepFilterNet2) يفرّغها Whisper Small مجمّد. أما نموذجنا فهو ClearSpeechNet ثم Whisper Small في الإنجليزية، أو ثم ECHO C-T، نموذجنا للعربية المصرية، في العربية.",
+    try_lead: "ارفع مقطعًا أو سجّله. ينظّفه ClearSpeech بمسارنا وبطريقتين للمقارنة، ثم يفرّغ كل نسخة ويعرضها جنبًا إلى جنب لتسمع وتقارن.",
     audio: "التسجيل", drop_title: "اسحب ملفًا صوتيًا هنا أو اضغط للاختيار", drop_hint: "WAV و FLAC و MP3 و OGG و WebM · حتى ٥ دقائق",
     record: "تسجيل", stop: "إيقاف", no_file: "لم يتم اختيار ملف", recorded: "تسجيل من الميكروفون",
-    spoken_language: "لغة الكلام", enhancement: "طرق التحسين للمقارنة",
+    spoken_language: "لغة الكلام", enhancement: "النسخ المطلوب مقارنتها",
     sg_desc: "كبت ضوضاء تقليدي في مجال الترددات (الإعدادات مضبوطة على بيانات التطوير).",
     df_desc: "شبكة عصبية مدرّبة مسبقًا، تعمل على ٤٨ كيلوهرتز ثم تعود إلى ١٦ كيلوهرتز.",
     reference: "النص المرجعي (اختياري)", reference_hint: "لا يمكن حساب WER/CER إلا بوجود نص مرجعي، وبدونه لا تُعرض أي أرقام دقة.",
-    run: "فرّغ وقارن", running: "جارٍ تشغيل Whisper Small", first_load: "أول طلب يحمّل النماذج أيضًا",
+    run: "فرّغ وقارن", running: "جارٍ التفريغ", first_load: "أول طلب يحمّل النماذج أيضًا",
     need_file: "من فضلك اختر ملفًا صوتيًا أو سجّل مقطعًا أولًا.", done: "تم خلال", seconds: "ث",
-    empty_try: "ستظهر النتائج هنا: مشغّل صوت ونص لكل نسخة.",
+    empty_try: "ستظهر النتائج هنا: كل نسخة بموجتها الصوتية ومشغّلها ونصّها.",
     ref_yes: "تم حساب WER و CER مقارنةً بالنص المرجعي بعد التطبيع الخاص باللغة. الألوان توضّح أخطاء الكلمات في كل تفريغ.",
     ref_no: "لم يُدخل نص مرجعي، لذلك لا تُعرض مقاييس الدقة. قارن بين التفريغات بالاستماع.",
     warn_lang: "Whisper يكتشف أن الكلام {d} ({p}٪)، لكن اللغة المختارة {s}. فرض لغة خاطئة يجعل Whisper يكتب الكلام بحروف لغة أخرى أو يترجمه، فتصبح الأرقام بلا معنى. غيّر اللغة وأعد التشغيل.",
@@ -147,6 +151,10 @@ const I18N = {
     f_task: "المهمة", f_temp: "درجة الحرارة", f_beam: "حجم الشعاع", f_lang: "اللغة", f_device: "الجهاز", f_tuned: "مضبوط على التطوير",
     f_boot: "عينات bootstrap", on: "مفعّل", off: "معطّل", cpu: "المعالج",
     footer: "ClearSpeech · مقرر DSAI 456 التعرّف على الكلام، جامعة زويل. جداول النتائج: Whisper Small لكلتا اللغتين، ٢٠٠ جملة اختبار لكل لغة؛ راجع فترات الثقة.",
+    sec_ours: "مسارنا", sec_base: "المقارنات", base_note: "كلها يفرّغها Whisper Small مجمّد",
+    ours_note_en: "ClearSpeechNet ثم Whisper Small", ours_note_ar: "ClearSpeechNet ثم ECHO C-T",
+    d_better: "أخطاء كلمات أقل من الصوت الأصلي", d_worse: "أخطاء كلمات أكثر من الصوت الأصلي",
+    d_same: "نفس معدل الخطأ مثل الصوت الأصلي", d_unit: "نقطة WER", play: "تشغيل", pause: "إيقاف مؤقت",
     err_network: "تعذّر الاتصال بخادم ClearSpeech. هل يعمل python -m src.api؟",
   },
 };
@@ -171,6 +179,7 @@ const fmtPct = (v, d = 1) => (v == null ? "–" : `${(v * 100).toFixed(d)}%`);
 const fmtSigned = (v, d = 1) => (v == null ? "–" : `${v > 0 ? "+" : v < 0 ? "−" : ""}${Math.abs(v * 100).toFixed(d)}%`);
 const condLabel = (c) => (c === "clean" ? t("c_clean") : `${c.replace("snr", "")} dB`);
 const methodLabel = (m) => t(`m_${m}`);
+const isOurs = (m) => String(m || "").startsWith("clearspeech_net");
 // Results page: keep only the final setup's methods (the stored tables themselves are unchanged).
 const onlyShown = (rep) => {
   const keep = (rows) => (rows || []).filter((r) => !r.method || METHODS.includes(r.method));
@@ -235,8 +244,9 @@ $("#theme").addEventListener("click", () => {
   document.documentElement.dataset.theme = dark ? "light" : "dark";
   store.set("cs-theme", document.documentElement.dataset.theme);
   if (report) renderChart();
+  redrawPlayers();
 });
-matchMedia("(prefers-color-scheme: dark)").addEventListener("change", () => report && renderChart());
+matchMedia("(prefers-color-scheme: dark)").addEventListener("change", () => { if (report) renderChart(); redrawPlayers(); });
 
 const PAGES = ["try", "results", "how"];
 function route() {
@@ -262,6 +272,111 @@ function segmented(container, onChange) {
 }
 const segValue = (container) => container.querySelector('[aria-pressed="true"]')?.dataset.value;
 
+// ------------------------------------------------------------------ waveform players
+// Each audio version is drawn as a waveform you can play and scrub: the visible difference between
+// the noisy original and the cleaned versions is the point of the demo.
+const players = new Set();
+const peaksCache = new Map();
+const reduceMotion = matchMedia("(prefers-reduced-motion: reduce)").matches;
+const fmtTime = (s) => (Number.isFinite(s) ? `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, "0")}` : "–:––");
+
+function loadPeaks(src) {
+  if (!peaksCache.has(src)) {
+    peaksCache.set(src, (async () => {
+      const data = await (await fetch(src)).arrayBuffer();
+      const ctx = new OfflineAudioContext(1, 1, 16000);
+      const buf = await ctx.decodeAudioData(data);
+      const ch = buf.getChannelData(0);
+      const N = 1600, step = Math.max(1, Math.floor(ch.length / N)), out = new Float32Array(N);
+      let max = 1e-6;
+      for (let i = 0; i < N; i++) {
+        let m = 0;
+        for (let j = i * step, e = Math.min(ch.length, j + step); j < e; j++) { const a = Math.abs(ch[j]); if (a > m) m = a; }
+        out[i] = m; if (m > max) max = m;
+      }
+      for (let i = 0; i < N; i++) out[i] /= max;
+      return out;
+    })());
+  }
+  return peaksCache.get(src);
+}
+
+function drawWave(p) {
+  const { canvas, audio, peaks } = p;
+  const w = canvas.clientWidth, h = canvas.clientHeight;
+  if (!w || !h) return;
+  const dpr = window.devicePixelRatio || 1;
+  if (canvas.width !== Math.round(w * dpr)) { canvas.width = Math.round(w * dpr); canvas.height = Math.round(h * dpr); }
+  const ctx = canvas.getContext("2d");
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  ctx.clearRect(0, 0, w, h);
+  const color = cssVar(p.colorVar) || cssVar("--s1");
+  const bar = 2, gap = 1.5, n = Math.max(1, Math.floor(w / (bar + gap)));
+  const prog = audio.duration ? audio.currentTime / audio.duration : 0;
+  const ease = (x) => 1 - Math.pow(1 - x, 3);
+  for (let i = 0; i < n; i++) {
+    let v = 0;
+    if (peaks) {
+      const a = Math.floor((i / n) * peaks.length), b = Math.max(a + 1, Math.floor(((i + 1) / n) * peaks.length));
+      for (let k = a; k < b; k++) if (peaks[k] > v) v = peaks[k];
+      const delay = (i / n) * 0.5;
+      v *= ease(Math.min(1, Math.max(0, (p.reveal - delay) / 0.5)));
+    }
+    const bh = Math.max(2, v * (h - 2));
+    ctx.globalAlpha = i / n < prog ? 1 : peaks ? 0.38 : 0.25;
+    ctx.fillStyle = color;
+    ctx.fillRect(i * (bar + gap), (h - bh) / 2, bar, bh);
+  }
+  ctx.globalAlpha = 1;
+}
+const redrawPlayers = () => players.forEach((p) => (p.root.isConnected ? drawWave(p) : players.delete(p)));
+const waveObserver = new ResizeObserver(redrawPlayers);
+
+const playIcons = () => {
+  const a = svgEl("svg", { class: "i-play", viewBox: "0 0 24 24", fill: "currentColor", "aria-hidden": "true" });
+  a.append(svgEl("path", { d: "M7 4.5v15a1 1 0 0 0 1.5.86l12.5-7.5a1 1 0 0 0 0-1.72L8.5 3.64A1 1 0 0 0 7 4.5z" }));
+  const b = svgEl("svg", { class: "i-pause", viewBox: "0 0 24 24", fill: "currentColor", "aria-hidden": "true" });
+  b.append(svgEl("rect", { x: 6, y: 4, width: 4, height: 16, rx: 1 }), svgEl("rect", { x: 14, y: 4, width: 4, height: 16, rx: 1 }));
+  return [a, b];
+};
+
+function wavePlayer(src, colorVar, label) {
+  const audio = el("audio", { preload: "metadata", src });
+  const btn = el("button", { class: "play", type: "button", style: `--pc:var(${colorVar})`, "aria-label": `${t("play")}: ${label}` }, ...playIcons());
+  const canvas = el("canvas", { "aria-hidden": "true" });
+  const box = el("div", { class: "wave-box" }, canvas);
+  const time = el("span", { class: "wave-time", text: "–:––" });
+  const root = el("div", { class: "player" }, btn, box, time, audio);
+  const p = { root, canvas, audio, colorVar, peaks: null, reveal: 1 };
+  players.add(p);
+  const tick = () => { drawWave(p); time.textContent = fmtTime(audio.currentTime); if (!audio.paused) requestAnimationFrame(tick); };
+  btn.addEventListener("click", () => {
+    if (audio.paused) { players.forEach((o) => o !== p && o.audio.pause()); audio.play(); } else audio.pause();
+  });
+  audio.addEventListener("play", () => { root.classList.add("playing"); btn.setAttribute("aria-label", `${t("pause")}: ${label}`); tick(); });
+  const stop = () => { root.classList.remove("playing"); btn.setAttribute("aria-label", `${t("play")}: ${label}`); drawWave(p); };
+  audio.addEventListener("pause", stop);
+  audio.addEventListener("ended", () => { audio.currentTime = 0; stop(); time.textContent = fmtTime(audio.duration); });
+  audio.addEventListener("loadedmetadata", () => { time.textContent = fmtTime(audio.duration); });
+  box.addEventListener("click", (e) => {
+    if (!audio.duration) return;
+    const r = box.getBoundingClientRect();
+    audio.currentTime = Math.min(1, Math.max(0, (e.clientX - r.left) / r.width)) * audio.duration;
+    drawWave(p);
+  });
+  loadPeaks(src).then((pk) => {
+    p.peaks = pk;
+    if (reduceMotion) { drawWave(p); return; }
+    p.reveal = 0;
+    const t0 = performance.now();
+    const grow = (now) => { p.reveal = Math.min(1, (now - t0) / 700); drawWave(p); if (p.reveal < 1) requestAnimationFrame(grow); };
+    requestAnimationFrame(grow);
+  }).catch(() => drawWave(p));
+  waveObserver.observe(box);
+  requestAnimationFrame(() => drawWave(p));
+  return root;
+}
+
 // ------------------------------------------------------------------ TRY IT
 let currentFile = null;
 let recorder = null;
@@ -273,9 +388,10 @@ function setFile(file, label) {
   currentFile = file;
   $("#file-name").textContent = label || file.name;
   const p = $("#preview");
-  if (p.src) URL.revokeObjectURL(p.src);
+  if (p.src) { peaksCache.delete(p.src); URL.revokeObjectURL(p.src); }
   p.src = URL.createObjectURL(file);
-  p.hidden = false;
+  $("#input-player").replaceChildren(wavePlayer(p.src, "--s1", label || file.name));
+  $("#try-form").classList.add("has-file");
 }
 $("#file-input").addEventListener("change", (e) => { if (e.target.files[0]) setFile(e.target.files[0]); });
 const dz = $("#dropzone");
@@ -375,22 +491,48 @@ function renderTry(res) {
   const wrap = $("#versions");
   wrap.replaceChildren();
   const base = res.versions.find((v) => v.key === "original");
-  for (const v of res.versions) {
-    const name = v.key === "original" ? t("v_original") : methodLabel(v.key);
-    const chips = el("div", { class: "metrics" });
-    if (v.wer != null) {
-      const cls = v.key !== "original" && base?.wer != null ? (v.wer < base.wer ? "good" : v.wer > base.wer ? "bad" : "") : "";
-      chips.append(el("span", { class: `chip ${cls}`, text: `${t("wer")} ${fmtPct(v.wer)}` }),
-        el("span", { class: "chip", text: `${t("cer")} ${fmtPct(v.cer)}` }));
-    }
-    const card = el("article", { class: "card version", style: `--vc:var(${SERIES_VAR[v.key]})` },
-      el("div", { class: "version-head" }, el("h3", { text: name }), chips),
-      el("audio", { controls: true, preload: "none", src: v.audio_url }),
-      el("p", { class: "transcript", dir, text: v.transcript || "—" }),
-      el("div", { class: "timing", text: `${t("enh_time")}: ${(v.enhancement_time_s ?? 0).toFixed(2)} ${t("seconds")} · ${t("asr_time")}${v.asr ? ` (${v.asr})` : ""}: ${v.asr_time_s == null ? "–" : v.asr_time_s.toFixed(2)} ${t("seconds")}` }));
-    if (v.alignment) card.append(el("div", { class: "hint", style: "margin-top:10px", text: t("alignment") }), renderAlignment(v.alignment, dir));
-    wrap.append(card);
+  const ours = res.versions.find((v) => isOurs(v.key));
+  const rest = res.versions.filter((v) => v !== ours);
+  const group = (title, note) => el("div", { class: "group-label" }, title, note ? el("span", { text: note }) : null);
+  if (ours) {
+    wrap.append(group(t("sec_ours"), t(res.language === "ar" ? "ours_note_ar" : "ours_note_en")),
+      versionCard(ours, base, dir, true));
   }
+  if (rest.length) {
+    wrap.append(group(t("sec_base"), t("base_note")),
+      el("div", { class: "base-grid" }, rest.map((v) => versionCard(v, base, dir, false))));
+  }
+}
+
+function versionCard(v, base, dir, featured) {
+  const name = v.key === "original" ? t("v_original") : methodLabel(v.key);
+  const colorVar = SERIES_VAR[v.key] || "--s1";
+  const chips = el("div", { class: "metrics" });
+  if (v.wer != null) {
+    const cls = v.key !== "original" && base?.wer != null ? (v.wer < base.wer ? "good" : v.wer > base.wer ? "bad" : "") : "";
+    chips.append(el("span", { class: `chip ${cls}`, text: `${t("wer")} ${fmtPct(v.wer)}` }),
+      el("span", { class: "chip", text: `${t("cer")} ${fmtPct(v.cer)}` }));
+  }
+  const card = el("article", { class: `version${featured ? " featured" : ""}${v.key === "original" ? " is-original" : ""}`, style: `--vc:var(${colorVar})` },
+    el("div", { class: "version-head" },
+      el("div", { class: "version-title" }, el("span", { class: "swatch" }), el("h3", { text: name }),
+        v.asr ? el("span", { class: "asr-tag", text: v.asr }) : null),
+      chips),
+    wavePlayer(v.audio_url, colorVar, name),
+    el("p", { class: "transcript", dir, text: v.transcript || "—" }),
+    el("div", { class: "timing" },
+      `${t("enh_time")} ${(v.enhancement_time_s ?? 0).toFixed(2)} ${t("seconds")}`, "  /  ",
+      `${t("asr_time")} ${v.asr_time_s == null ? "–" : v.asr_time_s.toFixed(2)} ${t("seconds")}`));
+  if (featured && v.wer != null && base?.wer != null) {
+    const d = (v.wer - base.wer) * 100;
+    const cls = d < -0.05 ? "good" : d > 0.05 ? "bad" : "";
+    card.append(el("div", { class: "delta" },
+      el("span", { class: `delta-value ${cls}`, dir: "ltr", text: cls ? `${d < 0 ? "−" : "+"}${Math.abs(d).toFixed(1)}` : "0.0" }),
+      el("span", { class: "delta-text" }, cls ? `${t("d_unit")}: ${t(d < 0 ? "d_better" : "d_worse")} ` : t("d_same"),
+        cls ? el("bdi", { dir: "ltr", text: `(${fmtPct(base.wer)} → ${fmtPct(v.wer)})` }) : null)));
+  }
+  if (v.alignment) card.append(el("div", { class: "align-label", text: t("alignment") }), renderAlignment(v.alignment, dir));
+  return card;
 }
 
 // ------------------------------------------------------------------ RESULTS
@@ -447,7 +589,7 @@ function renderReport() {
 }
 
 function kpi(label, value, foot) {
-  return el("div", { class: "card kpi" }, el("div", { class: "k-label", text: label }),
+  return el("div", { class: "kpi" }, el("div", { class: "k-label", text: label }),
     el("div", { class: "k-value" }, value), el("div", { class: "k-foot" }, foot));
 }
 const statusIcon = (ok) => {
@@ -491,6 +633,7 @@ function renderChart() {
   const conds = CONDITIONS.filter((c) => report.summary.some((r) => r.condition === c));
   const methods = METHODS.filter((m) => report.summary.some((r) => r.method === m));
   const legend = $("#chart-legend");
+  const drawOrder = methods.filter((x) => !isOurs(x)).concat(methods.filter(isOurs));
   legend.replaceChildren(...methods.map((m) => el("span", {}, keyLine(m), methodLabel(m))));
 
   const W = Math.max(300, box.clientWidth || 600);
@@ -522,7 +665,8 @@ function renderChart() {
 
   const surface = cssVar("--surface");
   const ends = [];
-  methods.forEach((meth, k) => {
+  drawOrder.forEach((meth) => {
+    const k = methods.indexOf(meth);
     const color = cssVar(SERIES_VAR[meth]);
     const dodge = (k - (methods.length - 1) / 2) * 5;
     const pts = conds.map((c, i) => ({ r: summaryRow(c, meth), x: xs(i) + dodge })).filter((p) => p.r);
@@ -532,7 +676,7 @@ function renderChart() {
       const y1 = ys(r.wer_ci_low), y2 = ys(r.wer_ci_high);
       g.append(svgEl("path", { d: `M${x},${y1}V${y2}M${x - 3},${y1}h6M${x - 3},${y2}h6`, stroke: color, "stroke-width": 1, opacity: 0.55, fill: "none" }));
     });
-    g.append(svgEl("path", { d: pts.map((p, i) => `${i ? "L" : "M"}${p.x},${ys(p.r.wer)}`).join(""), stroke: color, "stroke-width": 2, fill: "none", "stroke-linejoin": "round" }));
+    g.append(svgEl("path", { d: pts.map((p, i) => `${i ? "L" : "M"}${p.x},${ys(p.r.wer)}`).join(""), stroke: color, "stroke-width": isOurs(meth) ? 3 : 1.75, fill: "none", "stroke-linejoin": "round", "stroke-linecap": "round" }));
     pts.forEach(({ r, x }) => g.append(svgEl("path", { d: markerPath(MARKERS[meth], x, ys(r.wer), 4.5), fill: color, stroke: surface, "stroke-width": 2 })));
     svg.append(g);
     const last = pts[pts.length - 1];
@@ -542,7 +686,7 @@ function renderChart() {
     ends.sort((a, b) => a.y - b.y);
     for (let i = 1; i < ends.length; i++) ends[i].y = Math.max(ends[i].y, ends[i - 1].y + 15);
     ends.forEach((e) => {
-      const tx = svgEl("text", { x: m.left + iw + 14, y: e.y + 4 });
+      const tx = svgEl("text", { x: m.left + iw + 14, y: e.y + 4, class: "end-label", "font-weight": isOurs(e.meth) ? 600 : 400 });
       tx.textContent = `${methodLabel(e.meth)} ${fmtPct(e.v)}`;
       svg.append(tx);
     });
@@ -634,7 +778,7 @@ function renderComparisons() {
     [{ label: t("condition") }, { label: t("method") }, { label: t("rel_change"), num: true }, { label: t("ci") }],
     rows.map((r) => {
       const v = r.relative_wer_reduction;
-      return el("tr", {},
+      return el("tr", { class: isOurs(r.method) ? "is-ours" : null },
         el("td", { text: condLabel(r.condition) }),
         el("td", { class: "nowrap" }, keyLine(r.method), methodLabel(r.method)),
         el("td", { class: `num ${v > 0 ? "pos" : v < 0 ? "neg" : ""}`, text: fmtSigned(v) }),
@@ -648,7 +792,7 @@ function renderComparisons() {
 function renderTarget() {
   $("#target-table").replaceChildren(table(
     [{ label: t("method") }, { label: "10 dB", num: true }, { label: "0 dB", num: true }, { label: t("average"), num: true }, { label: t("status") }],
-    report.target.map((r) => el("tr", {},
+    report.target.map((r) => el("tr", { class: isOurs(r.method) ? "is-ours" : null },
       el("td", { class: "nowrap" }, keyLine(r.method), methodLabel(r.method)),
       el("td", { class: "num", text: fmtSigned(r.rel_wer_reduction_snr10) }),
       el("td", { class: "num", text: fmtSigned(r.rel_wer_reduction_snr0) }),
@@ -687,7 +831,7 @@ function renderExamples() {
         const p = it.predictions[m];
         const base = it.predictions.none;
         const cls = m !== "none" && base ? (p.errors < base.errors ? "good" : p.errors > base.errors ? "bad" : "") : "";
-        return el("div", { class: "pred" }, el("div", { class: "pred-name" }, keyLine(m), methodLabel(m)),
+        return el("div", { class: `pred${isOurs(m) ? " is-ours" : ""}` }, el("div", { class: "pred-name" }, keyLine(m), methodLabel(m)),
           el("div", { class: "pred-text", dir, text: p.text || "—" }),
           el("span", { class: `chip ${cls}`, text: `${t("wer")} ${fmtPct(p.wer, 0)}` }));
       }));
@@ -720,8 +864,8 @@ function renderHow() {
   const L = info.languages;
   const auditOk = (lang) => info.dataset_audits[lang]?.separation_audit?.passed;
   const sg = info.spectral_gating;
-  const step = (title, text, ...extra) => el("div", { class: "step" }, el("div", { class: "card" }, el("h3", { text: title }), el("p", { text }), ...extra));
-  const branch = (m, desc, extra) => el("div", { class: "branch", style: `--bc:var(${SERIES_VAR[m]})` }, el("b", { text: methodLabel(m) }), el("span", { text: desc }), extra ? el("div", { class: "hint", text: extra }) : null);
+  const step = (title, text, ...extra) => el("li", { class: "step" }, el("div", { class: "step-body" }, el("h3", { text: title }), el("p", { text }), ...extra));
+  const branch = (m, desc, extra) => el("div", { class: `branch${isOurs(m) ? " is-ours" : ""}`, style: `--bc:var(${SERIES_VAR[m]})` }, el("b", { text: methodLabel(m) }), el("span", { text: desc }), extra ? el("div", { class: "hint", text: extra }) : null);
   const sgText = Object.entries(sg).map(([lang, v]) => `${lang.toUpperCase()}: ${v.params ? Object.entries(v.params).map(([k, x]) => `${k}=${x}`).join(", ") : "–"}`).join(" · ");
   const arNorm = info.normalization.ar || {};
   $("#flow").replaceChildren(
@@ -773,6 +917,7 @@ route();
     for (const [key, box, check, desc] of [["clearspeech_net", "#use-cs", "#cs-check", "#cs-desc"]]) {
       const ok = !!info[key]?.available;
       $(box).disabled = !ok;
+      if (!ok) $(box).checked = false;
       $(check).classList.toggle("disabled", !ok);
       if (!ok) $(desc).dataset.i18n = "cs_missing";
     }
