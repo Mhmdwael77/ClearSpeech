@@ -259,7 +259,7 @@ def create_app(cfg: dict | None = None, transcriber=None, enhancer_factory: Call
         versions = []
         for row in res["rows"]:
             key = VERSION_KEYS[row["Version"]]
-            v = {"key": key, "asr": row.get("ASR"), "transcript": row["Transcript"], "enhancement_time_s": row["Enhancement time (s)"],
+            v = {"key": key, "asr": row.get("ASR"), "repetition": row.get("Repetition"), "transcript": row["Transcript"], "enhancement_time_s": row["Enhancement time (s)"],
                  "asr_time_s": row["ASR time (s)"], "audio_url": f"/api/jobs/{job}/audio/{key}"}
             if res["has_reference"] and "WER" in row:
                 hyp_n = normalize(row["Transcript"])

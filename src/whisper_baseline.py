@@ -66,6 +66,9 @@ def resolve_device(preference: str = "auto") -> str:
 class WhisperTranscriber:
     """Loads a pretrained Whisper checkpoint once and transcribes audio files."""
 
+    # Web-app hooks (src/asr_guard.py). Experiments never pass ``overrides``, so their decoding is unchanged.
+    supports_overrides = True
+
     def __init__(
         self,
         model_name: str = "small",
@@ -133,20 +136,41 @@ class WhisperTranscriber:
         if self.device == "cuda":
             torch.cuda.synchronize()
 
+    def cap_options(self, max_tokens: int, language: str | None = None) -> dict:
+        """Web app: cap tokens per 30 s window (``sample_len``)."""
+        return {"sample_len": int(max_tokens)}
+
+    def retry_schedule(self, max_tokens: int, language: str | None = None) -> list[dict]:
+        """Web app, after a repetition loop: one retry with openai-whisper's temperature fallback."""
+        from .asr_guard import COMPRESSION_RATIO_THRESHOLD, RETRY_TEMPERATURES
+        return [{"temperature": RETRY_TEMPERATURES, "condition_on_previous_text": False,
+                 "compression_ratio_threshold": COMPRESSION_RATIO_THRESHOLD, "sample_len": int(max_tokens),
+                 "seed": 0}]
+
     @torch.inference_mode()
-    def _transcribe_array(self, audio: np.ndarray, language: str | None = None) -> str:
+    def _transcribe_array(self, audio: np.ndarray, language: str | None = None,
+                          overrides: dict | None = None) -> str:
         # whisper.transcribe handles any duration: <30 s is padded, >30 s uses a sliding window.
-        result = self.model.transcribe(audio, **self.decode_options(language))
+        opts = self.decode_options(language)
+        if overrides:
+            overrides = dict(overrides)
+            seed = overrides.pop("seed", None)
+            if seed is not None:  # sampled retries stay repeatable
+                torch.manual_seed(seed)
+            opts.update(overrides)
+            if not isinstance(opts["temperature"], (int, float)) or opts["temperature"] > 0:
+                opts.pop("beam_size", None)  # sampling at T > 0; openai-whisper drops beams there too
+        result = self.model.transcribe(audio, **opts)
         return result["text"].strip()
 
     def transcribe_array(self, audio: np.ndarray, audio_path: str = "<array>",
-                         language: str | None = None) -> TranscriptionResult:
+                         language: str | None = None, overrides: dict | None = None) -> TranscriptionResult:
         res = TranscriptionResult(audio_path=audio_path, audio_duration_s=duration_seconds(audio))
         try:
             self.decode_options(language)  # validate language before timing
             self._sync()
             start = time.perf_counter()
-            text = self._transcribe_array(np.asarray(audio, dtype=np.float32), language)
+            text = self._transcribe_array(np.asarray(audio, dtype=np.float32), language, overrides)
             self._sync()
             res.inference_time_s = time.perf_counter() - start
             res.text = text

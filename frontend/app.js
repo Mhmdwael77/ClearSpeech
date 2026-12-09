@@ -79,6 +79,9 @@ const I18N = {
     stat_mgb3: "WER on MGB-3 test, vs 46.0% for the base model", stat_echo_params: "parameters, 13.9 M of them fine-tuned (LoRA)",
     fact_en: "English: ClearSpeechNet + Whisper Small", fact_ar: "Arabic: ClearSpeechNet + ClearSpeech ASR",
     hero_noisy: "Noisy input", hero_clean: "Enhanced by ClearSpeechNet", d_vs: "pts vs. original",
+    rep_detected: "Repetition detected (hallucination)", rep_retry: "Retry: decoded again with temperature fallback. The transcript below is the retry.",
+    rep_still: "The retry still repeats. Treat this transcript as unreliable.", rep_none: "No retry was possible.",
+    rep_first: "First pass (looped)", rep_badge: "Retry",
     reference_ph: "Type what was said to get WER and CER",
     sec_ours: "Our pipeline", sec_base: "Baselines", base_note: "Each transcribed by a frozen Whisper Small",
     ours_note_en: "ClearSpeechNet, then Whisper Small", ours_note_ar: "ClearSpeechNet, then ClearSpeech ASR",
@@ -162,6 +165,9 @@ const I18N = {
     stat_mgb3: "WER على اختبار MGB-3، مقابل ‎46.0%‎ للنموذج الأساسي", stat_echo_params: "معامل، منها ‎13.9 M‎ مضبوطة بـ LoRA",
     fact_en: "الإنجليزية: ClearSpeechNet + Whisper Small", fact_ar: "العربية: ClearSpeechNet + ClearSpeech ASR",
     hero_noisy: "الصوت المشوّش", hero_clean: "بعد ClearSpeechNet", d_vs: "نقطة مقارنةً بالأصلي",
+    rep_detected: "تكرار في النص (هلوسة من نموذج التعرّف)", rep_retry: "إعادة: فُكّ الترميز مرة ثانية مع رفع درجة الحرارة تدريجيًا. النص المعروض هو نتيجة الإعادة.",
+    rep_still: "الإعادة ما زالت تكرّر. لا تعتمد على هذا النص.", rep_none: "لم تكن الإعادة ممكنة.",
+    rep_first: "المحاولة الأولى (المتكرّرة)", rep_badge: "إعادة",
     reference_ph: "اكتب الكلام المنطوق لحساب WER و CER",
     sec_ours: "مسارنا", sec_base: "المقارنات", base_note: "كلها يفرّغها Whisper Small مجمّد",
     ours_note_en: "ClearSpeechNet ثم Whisper Small", ours_note_ar: "ClearSpeechNet ثم ClearSpeech ASR",
@@ -517,6 +523,24 @@ function renderTry(res) {
   }
 }
 
+// Web-app loop guard (src/asr_guard.py): the recognizer repeated itself, so it was decoded once more.
+function repetitionNote(rep, dir) {
+  if (!rep || !rep.detected) return null;
+  const fp = rep.first_pass || {};
+  const box = el("div", { class: "rep-note", role: "status" },
+    el("div", { class: "rep-head" },
+      el("strong", { text: t("rep_detected") }),
+      rep.retried ? el("span", { class: "rep-badge", text: t("rep_badge") }) : null),
+    el("p", { text: rep.retried ? (rep.retry_still_looped ? t("rep_still") : t("rep_retry")) : t("rep_none") }));
+  if (rep.retried && rep.first_pass_text) {
+    box.append(el("details", {},
+      el("summary", {}, `${t("rep_first")} `,
+        el("bdi", { dir: "ltr", text: `×${fp.max_repeats ?? "?"} · ratio ${fp.compression_ratio ?? "?"}` })),
+      el("p", { class: "rep-first", dir, text: rep.first_pass_text })));
+  }
+  return box;
+}
+
 function versionCard(v, base, dir, featured) {
   const name = v.key === "original" ? t("v_original") : methodLabel(v.key);
   const colorVar = SERIES_VAR[v.key] || "--s1";
@@ -537,6 +561,7 @@ function versionCard(v, base, dir, featured) {
   }
   const main = el("div", { class: "track-main" },
     wavePlayer(v.audio_url, colorVar, name),
+    repetitionNote(v.repetition, dir),
     el("p", { class: "transcript", dir, text: v.transcript || "—" }),
     el("div", { class: "timing" },
       el("span", { text: `${t("enh_time")} ${(v.enhancement_time_s ?? 0).toFixed(2)} ${t("seconds")}` }),

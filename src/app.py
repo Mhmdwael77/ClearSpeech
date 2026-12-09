@@ -18,6 +18,7 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
+from .asr_guard import guarded_transcribe
 from .audio_io import AudioLoadError, load_audio, save_audio
 from .config import load_config
 from .enhancement import build_enhancer, timed_enhance
@@ -125,12 +126,20 @@ def analyze(audio_path: str | None, language: str, use_sg: bool = True, use_df: 
     for label, (sig, enh_t, path) in versions.items():
         role = "ours" if label == OURS_LABEL else "baseline"
         kw = {"role": role} if roles else {}
-        res = transcriber.transcribe_array(sig, audio_path=path, language=language, **kw)
+        # length cap + repetition-loop detection and one retry (web app only, src/asr_guard.py)
+        res = guarded_transcribe(transcriber, sig, audio_path=path, language=language, role=kw.get("role"))
         audio_paths[label] = path
         row = {"Version": label, "ASR": asr_name(language, role) if roles else None,
                "Transcript": res.text if res.ok else f"[error] {res.error}",
                "Enhancement time (s)": round(enh_t, 3),
                "ASR time (s)": round(res.inference_time_s, 3) if res.ok else None}
+        loop = getattr(res, "loop", None)
+        if loop is not None and loop.looped:
+            retry_loop = getattr(res, "retry_loop", None)
+            row["Repetition"] = {"detected": True, "retried": bool(getattr(res, "retried", False)),
+                                 "first_pass": loop.as_dict(),
+                                 "first_pass_text": getattr(res, "first_pass_text", None),
+                                 "retry_still_looped": bool(retry_loop and retry_loop.looped)}
         if reference and res.ok:
             s = score_utterance(normalize(reference), normalize(res.text))
             row.update({"WER": round(s.wer * 100, 2), "CER": round(s.cer * 100, 2)})
@@ -155,7 +164,7 @@ def build_ui():
             res = analyze(audio_path, LANGUAGE_CHOICES[lang_label], use_sg, use_df, reference, use_cs=use_cs)
         except (ValueError, AudioLoadError) as exc:
             raise gr.Error(str(exc))
-        table = pd.DataFrame(res["rows"])
+        table = pd.DataFrame([{k: v for k, v in r.items() if k != "Repetition"} for r in res["rows"]])
         note = (f"Recognizers: baselines {res['asr']['baseline']}, ours {res['asr']['ours']}. Processed {res['duration_s']:.1f} s of audio in "
                 f"{time.perf_counter() - t0:.1f} s. "
                 + ("WER/CER computed against your reference transcript (after language-specific normalization)."
@@ -165,6 +174,11 @@ def build_ui():
             if w["code"] == "asr_window":
                 note += (f" Warning: the recording is {w['seconds']:.0f} s long; ClearSpeech ASR (ours) transcribes only "
                          f"the first {w['window_s']:.0f} s. Cut longer recordings into shorter clips.")
+        for r in res["rows"]:
+            rep = r.get("Repetition")
+            if rep:
+                note += (f" {r['Version']}: repetition detected (hallucination); "
+                         + ("shown transcript is a retry with temperature fallback." if rep["retried"] else "no retry was possible."))
         ap = res["audio_paths"]
         return ap.get("Spectral gating"), ap.get("DeepFilterNet2"), ap.get("ClearSpeechNet (ours)"), table, note
 

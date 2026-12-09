@@ -32,6 +32,7 @@ class LanguageRoutedTranscriber:
     Without ``routes`` the backend name is the language code, for both roles.
     """
     supports_roles = True
+    supports_overrides = True  # passed through to backends that support them (src/asr_guard.py)
 
     def __init__(self, factories: dict[str, Callable[[], object]], exclusive_gpu: bool = True,
                  routes: dict[str, dict[str, str]] | None = None):
@@ -67,8 +68,18 @@ class LanguageRoutedTranscriber:
 
     # same interface as WhisperTranscriber / EchoCTTranscriber, plus ``role``
     def transcribe_array(self, audio: np.ndarray, audio_path: str = "<array>", language: str | None = None,
-                         role: str = "baseline"):
-        return self.get(language or "en", role).transcribe_array(audio, audio_path=audio_path, language=language)
+                         role: str = "baseline", overrides: dict | None = None):
+        backend = self.get(language or "en", role)
+        kw = {"overrides": overrides} if overrides and getattr(backend, "supports_overrides", False) else {}
+        return backend.transcribe_array(audio, audio_path=audio_path, language=language, **kw)
+
+    def cap_options(self, max_tokens: int, language: str | None = None, role: str = "baseline") -> dict | None:
+        backend = self.get(language or "en", role)
+        return backend.cap_options(max_tokens, language=language) if hasattr(backend, "cap_options") else None
+
+    def retry_schedule(self, max_tokens: int, language: str | None = None, role: str = "baseline") -> list[dict]:
+        backend = self.get(language or "en", role)
+        return backend.retry_schedule(max_tokens, language=language) if hasattr(backend, "retry_schedule") else []
 
     def transcribe_file(self, path, language: str | None = None, role: str = "baseline"):
         return self.get(language or "en", role).transcribe_file(path, language=language)

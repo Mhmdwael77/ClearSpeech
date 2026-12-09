@@ -54,6 +54,8 @@ class EchoCTTranscriber:
 
     language = "ar"
     window_s = WINDOW_S
+    # Web-app hooks (src/asr_guard.py). Without ``overrides`` decoding is exactly ECHO's SETTINGS.
+    supports_overrides = True
 
     def __init__(self, adapter_dir: str | Path = ADAPTER, base: str = BASE, revision: str = REVISION,
                  device: str = "auto", cache_dir: str | None = None, warmup: bool = True):
@@ -92,21 +94,38 @@ class EchoCTTranscriber:
         if self.device == "cuda":
             torch.cuda.synchronize()
 
+    def cap_options(self, max_tokens: int, language: str | None = None) -> dict:
+        """Web app: cap generated tokens (beam 5 is kept)."""
+        return {"max_new_tokens": int(max_tokens)}
+
+    def retry_schedule(self, max_tokens: int, language: str | None = None) -> list[dict]:
+        """Web app, after a repetition loop: sampled retries at rising temperature, with no repeated trigrams."""
+        from .asr_guard import RETRY_TEMPERATURES
+        return [{"do_sample": True, "temperature": t, "num_beams": 1, "no_repeat_ngram_size": 3,
+                 "max_new_tokens": int(max_tokens), "seed": 0} for t in RETRY_TEMPERATURES]
+
     @torch.no_grad()
-    def _transcribe_array(self, audio: np.ndarray) -> str:
+    def _transcribe_array(self, audio: np.ndarray, overrides: dict | None = None) -> str:
         # Same as ECHO's transcribe(): the feature extractor pads/cuts to one 30 s window.
+        settings = dict(SETTINGS)
+        if overrides:
+            overrides = dict(overrides)
+            seed = overrides.pop("seed", None)
+            if seed is not None:  # sampled retries stay repeatable
+                torch.manual_seed(seed)
+            settings.update(overrides)
         feats = self.processor(audio, sampling_rate=RATE, return_tensors="pt").input_features
-        ids = self.model.generate(input_features=feats.to(self.device, self.dtype), **SETTINGS)
+        ids = self.model.generate(input_features=feats.to(self.device, self.dtype), **settings)
         return self.processor.batch_decode(ids, skip_special_tokens=True)[0].strip()
 
     def transcribe_array(self, audio: np.ndarray, audio_path: str = "<array>",
-                         language: str | None = None) -> TranscriptionResult:
+                         language: str | None = None, overrides: dict | None = None) -> TranscriptionResult:
         res = TranscriptionResult(audio_path=audio_path, audio_duration_s=duration_seconds(audio))
         try:
             self.decode_options(language)  # validate language before timing
             self._sync()
             start = time.perf_counter()
-            text = self._transcribe_array(np.asarray(audio, dtype=np.float32))
+            text = self._transcribe_array(np.asarray(audio, dtype=np.float32), overrides)
             self._sync()
             res.inference_time_s = time.perf_counter() - start
             res.text = text
