@@ -5,18 +5,18 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="color-scheme" content="light dark">
   <title>ClearSpeech</title>
-  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%232b4fd8'/%3E%3Cpath d='M6 16h1.5M9.5 13v6M13 9v14M16.5 6v20M20 10v12M23.5 13.5v5M26.5 16h-.5' stroke='white' stroke-width='2' stroke-linecap='round'/%3E%3C/svg%3E">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%233358e6'/%3E%3Cpath d='M7 16h1M10.5 12.5v7M14 9v14M17.5 6v20M21 10.5v11M24.5 14v4' stroke='white' stroke-width='2.2' stroke-linecap='round'/%3E%3C/svg%3E">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&family=IBM+Plex+Sans+Condensed:wght@500;600;700&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="styles.css?v=2">
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600;700&family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css?v=3">
 </head>
 <body>
 <a class="skip" href="#main">Skip to content</a>
 <header class="topbar">
   <div class="topbar-inner">
     <a class="brand" href="#try" aria-label="ClearSpeech home">
-      <svg class="brand-mark" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="7" fill="var(--ours)"/><path d="M6 16h1.5M9.5 13v6M13 9v14M16.5 6v20M20 10v12M23.5 13.5v5M26 16h.5" stroke="#fff" stroke-width="2" stroke-linecap="round"/></svg>
+      <svg class="brand-mark" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="8" fill="var(--ours)"/><path d="M7 16h1M10.5 12.5v7M14 9v14M17.5 6v20M21 10.5v11M24.5 14v4" stroke="#fff" stroke-width="2.2" stroke-linecap="round"/></svg>
       <span class="brand-text"><span class="brand-name">ClearSpeech</span><span class="brand-sub" data-i18n="tagline"></span></span>
     </a>
     <nav class="tabs" role="tablist" aria-label="Sections">
@@ -37,71 +37,88 @@
 <main id="main">
   <!-- ======================================================= TRY IT -->
   <section id="page-try" class="page" role="tabpanel" aria-labelledby="tab-try" hidden>
-    <div class="page-head">
-      <h1 data-i18n="try_title"></h1>
-      <p data-i18n="try_lead"></p>
+    <div class="hero">
+      <div class="hero-copy">
+        <h1 data-i18n="try_title"></h1>
+        <p data-i18n="try_lead"></p>
+        <ul class="hero-facts">
+          <li><span class="dot en" aria-hidden="true"></span><span data-i18n="fact_en"></span></li>
+          <li><span class="dot ar" aria-hidden="true"></span><span data-i18n="fact_ar"></span></li>
+        </ul>
+      </div>
+      <div class="scope" aria-hidden="true">
+        <canvas id="hero-wave"></canvas>
+        <span class="scope-label left" data-i18n="hero_noisy"></span>
+        <span class="scope-label right" data-i18n="hero_clean"></span>
+      </div>
     </div>
-    <div class="grid-try">
-      <form class="console" id="try-form" novalidate>
-        <fieldset class="step-field">
-          <legend class="label"><span class="n" aria-hidden="true">1</span><span data-i18n="audio"></span></legend>
-          <label class="dropzone" id="dropzone" for="file-input">
-            <svg class="dz-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M12 15V4M7.5 8.5 12 4l4.5 4.5"/><path d="M4 15v3a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3"/></svg>
-            <strong data-i18n="drop_title"></strong>
-            <span data-i18n="drop_hint"></span>
-          </label>
-          <input type="file" id="file-input" accept="audio/*,.wav,.flac,.mp3,.ogg,.webm,.m4a" class="sr-only">
-          <div class="file-row">
-            <button type="button" class="btn btn-rec" id="rec-btn"><span class="dot-rec" aria-hidden="true"></span><span data-i18n="record"></span></button>
-            <span class="file-name" id="file-name" data-i18n="no_file"></span>
-          </div>
-          <div id="input-player"></div>
-          <audio id="preview" hidden></audio>
-        </fieldset>
 
-        <fieldset class="step-field">
-          <legend class="label"><span class="n" aria-hidden="true">2</span><span data-i18n="spoken_language"></span></legend>
+    <form class="studio" id="try-form" novalidate>
+      <div class="studio-audio">
+        <div class="studio-label" data-i18n="audio"></div>
+        <label class="dropzone" id="dropzone" for="file-input">
+          <svg class="dz-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M12 15V4M7.5 8.5 12 4l4.5 4.5"/><path d="M4 15v3a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3"/></svg>
+          <strong data-i18n="drop_title"></strong>
+          <span data-i18n="drop_hint"></span>
+        </label>
+        <input type="file" id="file-input" accept="audio/*,.wav,.flac,.mp3,.ogg,.webm,.m4a" class="sr-only">
+        <div id="input-player"></div>
+        <div class="file-row">
+          <button type="button" class="btn btn-rec" id="rec-btn"><span class="dot-rec" aria-hidden="true"></span><span data-i18n="record"></span></button>
+          <span class="file-name" id="file-name" data-i18n="no_file"></span>
+        </div>
+        <audio id="preview" hidden></audio>
+      </div>
+
+      <div class="studio-settings">
+        <div class="setting">
+          <div class="studio-label" data-i18n="spoken_language"></div>
           <div class="segmented wide" id="lang-seg" role="group">
             <button type="button" data-value="en" aria-pressed="true">English</button>
             <button type="button" data-value="ar" aria-pressed="false" lang="ar">العربية</button>
           </div>
-        </fieldset>
-
-        <fieldset class="step-field">
-          <legend class="label"><span class="n" aria-hidden="true">3</span><span data-i18n="enhancement"></span></legend>
-          <label class="check ours" id="cs-check"><input type="checkbox" id="use-cs" checked><span><b data-i18n="m_clearspeech_net"></b><small id="cs-desc" data-i18n="cs_desc"></small></span></label>
-          <div class="sub-label" data-i18n="sec_base"></div>
-          <label class="check"><input type="checkbox" id="use-sg" checked><span><b data-i18n="m_spectral_gating"></b><small data-i18n="sg_desc"></small></span></label>
-          <label class="check"><input type="checkbox" id="use-df" checked><span><b>DeepFilterNet2</b><small data-i18n="df_desc"></small></span></label>
-        </fieldset>
-
-        <fieldset class="step-field">
-          <legend class="label"><span class="n" aria-hidden="true">4</span><label for="reference" data-i18n="reference"></label></legend>
-          <textarea id="reference" rows="3" dir="auto"></textarea>
-          <span class="hint" data-i18n="reference_hint"></span>
-        </fieldset>
-
-        <button class="btn btn-primary" id="run-btn" type="submit"><span data-i18n="run"></span></button>
-        <div class="status" id="try-status" role="status" aria-live="polite"></div>
-      </form>
-
-      <div class="output" id="try-output">
-        <div class="empty" id="try-empty">
-          <svg class="empty-wave" viewBox="0 0 240 48" aria-hidden="true"><path d="M0 24h240" /></svg>
-          <p data-i18n="empty_try"></p>
         </div>
-        <div id="try-results" hidden>
-          <div class="note warn" id="lang-warn" role="alert" hidden></div>
-          <div class="results-meta">
-            <div class="note" id="ref-note"></div>
-            <div class="legend-inline" id="align-legend" hidden>
-              <span><del>word</del> <span data-i18n="lg_del"></span></span>
-              <span><ins>word</ins> <span data-i18n="lg_ins"></span></span>
-              <span><del>a</del><ins>b</ins> <span data-i18n="lg_sub"></span></span>
-            </div>
+        <div class="setting">
+          <div class="studio-label" data-i18n="enhancement"></div>
+          <div class="toggles">
+            <label class="toggle ours" id="cs-check"><input type="checkbox" id="use-cs" checked><span class="tg-text"><b data-i18n="m_clearspeech_net"></b><small id="cs-desc" data-i18n="cs_desc"></small></span></label>
+            <label class="toggle"><input type="checkbox" id="use-sg" checked><span class="tg-text"><b data-i18n="m_spectral_gating"></b><small data-i18n="sg_desc"></small></span></label>
+            <label class="toggle"><input type="checkbox" id="use-df" checked><span class="tg-text"><b>DeepFilterNet2</b><small data-i18n="df_desc"></small></span></label>
           </div>
-          <div class="versions" id="versions"></div>
         </div>
+        <div class="setting">
+          <label class="studio-label" for="reference" data-i18n="reference"></label>
+          <textarea id="reference" rows="2" dir="auto" data-i18n-placeholder="reference_ph"></textarea>
+          <span class="hint" data-i18n="reference_hint"></span>
+        </div>
+        <div class="run-row">
+          <button class="btn btn-primary" id="run-btn" type="submit">
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor" aria-hidden="true"><path d="M7 4.5v15a1 1 0 0 0 1.5.86l12.5-7.5a1 1 0 0 0 0-1.72L8.5 3.64A1 1 0 0 0 7 4.5z"/></svg>
+            <span data-i18n="run"></span>
+          </button>
+          <div class="status" id="try-status" role="status" aria-live="polite"></div>
+        </div>
+      </div>
+    </form>
+
+    <div class="output" id="try-output">
+      <div class="skeleton" id="try-empty">
+        <p class="skeleton-note" data-i18n="empty_try"></p>
+        <div class="sk-track ours"><div class="sk-side"><i></i><i class="short"></i></div><div class="sk-wave"></div></div>
+        <div class="sk-track"><div class="sk-side"><i></i><i class="short"></i></div><div class="sk-wave"></div></div>
+        <div class="sk-track"><div class="sk-side"><i></i><i class="short"></i></div><div class="sk-wave"></div></div>
+      </div>
+      <div id="try-results" hidden>
+        <div class="note warn" id="lang-warn" role="alert" hidden></div>
+        <div class="results-meta">
+          <div class="note" id="ref-note"></div>
+          <div class="legend-inline" id="align-legend" hidden>
+            <span><del>word</del> <span data-i18n="lg_del"></span></span>
+            <span><ins>word</ins> <span data-i18n="lg_ins"></span></span>
+            <span><del>a</del><ins>b</ins> <span data-i18n="lg_sub"></span></span>
+          </div>
+        </div>
+        <div class="versions" id="versions"></div>
       </div>
     </div>
   </section>
@@ -113,13 +130,13 @@
       <p data-i18n="res_lead"></p>
     </div>
     <div class="filters">
-      <div class="field"><label class="label" for="run-select" data-i18n="run_label"></label><select id="run-select"></select></div>
-      <div class="field"><span class="label" data-i18n="language"></span>
+      <div class="field"><label class="studio-label" for="run-select" data-i18n="run_label"></label><select id="run-select"></select></div>
+      <div class="field"><span class="studio-label" data-i18n="language"></span>
         <div class="segmented" id="res-lang" role="group">
           <button type="button" data-value="en" aria-pressed="true">English</button>
           <button type="button" data-value="ar" aria-pressed="false" lang="ar">العربية</button>
         </div></div>
-      <div class="field"><span class="label" data-i18n="part"></span>
+      <div class="field"><span class="studio-label" data-i18n="part"></span>
         <div class="segmented" id="res-part" role="group">
           <button type="button" data-value="test" aria-pressed="true" data-i18n="test"></button>
           <button type="button" data-value="dev" aria-pressed="false" data-i18n="dev"></button>
@@ -180,6 +197,6 @@
   </section>
 </main>
 <footer><div class="footer-inner" data-i18n="footer"></div></footer>
-<script src="app.js?v=2"></script>
+<script src="app.js?v=3"></script>
 </body>
 </html>

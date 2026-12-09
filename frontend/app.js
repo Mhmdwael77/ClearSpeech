@@ -6,17 +6,17 @@ const I18N = {
   en: {
     tagline: "Speech enhancement for noise-robust recognition in English and Arabic",
     nav_try: "Try it", nav_results: "Results", nav_how: "How it works",
-    try_eyebrow: "Live demo", try_title: "Hear the difference, read the difference",
-    try_lead: "Upload or record a clip. ClearSpeech cleans it with our pipeline and with two baseline enhancers, transcribes every version, and lays them side by side so you can listen and compare.",
+    try_eyebrow: "Live demo", try_title: "Speech recognition that holds up in noise",
+    try_lead: "Upload or record a clip. ClearSpeech cleans it with our pipeline and two baseline enhancers, transcribes every version, and lines them up as tracks you can play and compare.",
     audio: "Recording", drop_title: "Drop an audio file here or click to browse", drop_hint: "WAV, FLAC, MP3, OGG, WebM · up to 5 minutes",
     record: "Record", stop: "Stop", no_file: "No file selected", recorded: "Microphone recording",
     spoken_language: "Spoken language", enhancement: "Versions to compare",
-    sg_desc: "Classical frequency-domain noise suppression (settings tuned on dev data).",
-    df_desc: "Pretrained neural enhancer, runs at 48 kHz then back to 16 kHz.",
-    reference: "Reference transcript (optional)", reference_hint: "Only with a reference can WER/CER be computed. Without one, no accuracy numbers are shown.",
+    sg_desc: "Classical noise suppression",
+    df_desc: "Pretrained neural enhancer",
+    reference: "Reference transcript", reference_hint: "Optional. Without it, no accuracy numbers are shown.",
     run: "Transcribe & compare", running: "Transcribing", first_load: "the first request also loads the models",
     need_file: "Please choose or record an audio file first.", done: "Done in", seconds: "s",
-    empty_try: "Your results appear here: every version with its waveform, a player and its transcript.",
+    empty_try: "Run a clip to fill these tracks: our pipeline first, then each baseline.",
     ref_yes: "WER and CER are computed against your reference after language-specific normalization. Highlights show word errors in each transcript.",
     ref_no: "No reference transcript was given, so accuracy metrics are not shown. Compare the transcripts by listening.",
     warn_lang: "Whisper detects {d} speech ({p}%), but the selected language is {s}. Forcing the wrong language makes Whisper transliterate or translate, so the scores are meaningless. Switch the language and run again.",
@@ -26,7 +26,7 @@ const I18N = {
     warn_window: "The recording is {s} s long; ECHO C-T (ours) transcribes only the first {w} s. Cut longer recordings into shorter clips.",
     lang_en: "English", lang_ar: "Arabic",
     lg_del: "missing word", lg_ins: "extra word", lg_sub: "substituted",
-    cs_desc: "Our model (v4): a compact neural mask at 16 kHz, trained on 50 h of noisy speech and fine-tuned so Whisper hears enhanced speech like clean speech.",
+    cs_desc: "Our v4 mask network",
     cs_missing: "Not trained yet: run scripts/train_enhancer.py.",
     b_cs: "Our mask network, v4: 50 h of training speech, ASR-aware fine-tuning, chosen on English dev (16 kHz, no resampling)", f_params: "Parameters", f_hours: "Training audio (h)",
     m_clearspeech_net: "ClearSpeechNet (ours)",
@@ -74,6 +74,9 @@ const I18N = {
     f_task: "Task", f_temp: "Temperature", f_beam: "Beam size", f_lang: "Language", f_device: "Device", f_tuned: "Tuned on dev",
     f_boot: "Bootstrap resamples", on: "on", off: "off", cpu: "CPU",
     footer: "ClearSpeech · DSAI 456 Speech Recognition, Zewail City. Result tables: Whisper Small, both languages, 200 test utterances each; see confidence intervals.",
+    fact_en: "English: ClearSpeechNet + Whisper Small", fact_ar: "Arabic: ClearSpeechNet + ECHO C-T",
+    hero_noisy: "Noisy input", hero_clean: "After ClearSpeechNet", d_vs: "pts vs. original",
+    reference_ph: "Type what was said to get WER and CER",
     sec_ours: "Our pipeline", sec_base: "Baselines", base_note: "Each transcribed by a frozen Whisper Small",
     ours_note_en: "ClearSpeechNet, then Whisper Small", ours_note_ar: "ClearSpeechNet, then ECHO C-T",
     d_better: "fewer word errors than the original audio", d_worse: "more word errors than the original audio",
@@ -83,17 +86,17 @@ const I18N = {
   ar: {
     tagline: "تحسين الكلام لتعرّف أدق وسط الضوضاء، بالإنجليزية والعربية",
     nav_try: "جرّب", nav_results: "النتائج", nav_how: "كيف يعمل",
-    try_eyebrow: "تجربة مباشرة", try_title: "اسمع الفرق واقرأ الفرق",
-    try_lead: "ارفع مقطعًا أو سجّله. ينظّفه ClearSpeech بمسارنا وبطريقتين للمقارنة، ثم يفرّغ كل نسخة ويعرضها جنبًا إلى جنب لتسمع وتقارن.",
+    try_eyebrow: "تجربة مباشرة", try_title: "تعرّف على الكلام يصمد أمام الضوضاء",
+    try_lead: "ارفع مقطعًا أو سجّله. ينظّفه ClearSpeech بمسارنا وبطريقتين للمقارنة، ثم يفرّغ كل نسخة ويعرضها كمسارات تسمعها وتقارن بينها.",
     audio: "التسجيل", drop_title: "اسحب ملفًا صوتيًا هنا أو اضغط للاختيار", drop_hint: "WAV و FLAC و MP3 و OGG و WebM · حتى ٥ دقائق",
     record: "تسجيل", stop: "إيقاف", no_file: "لم يتم اختيار ملف", recorded: "تسجيل من الميكروفون",
     spoken_language: "لغة الكلام", enhancement: "النسخ المطلوب مقارنتها",
-    sg_desc: "كبت ضوضاء تقليدي في مجال الترددات (الإعدادات مضبوطة على بيانات التطوير).",
-    df_desc: "شبكة عصبية مدرّبة مسبقًا، تعمل على ٤٨ كيلوهرتز ثم تعود إلى ١٦ كيلوهرتز.",
-    reference: "النص المرجعي (اختياري)", reference_hint: "لا يمكن حساب WER/CER إلا بوجود نص مرجعي، وبدونه لا تُعرض أي أرقام دقة.",
+    sg_desc: "كبت ضوضاء تقليدي",
+    df_desc: "محسِّن عصبي مدرَّب مسبقًا",
+    reference: "النص المرجعي", reference_hint: "اختياري. بدونه لا تُعرض أرقام دقة.",
     run: "فرّغ وقارن", running: "جارٍ التفريغ", first_load: "أول طلب يحمّل النماذج أيضًا",
     need_file: "من فضلك اختر ملفًا صوتيًا أو سجّل مقطعًا أولًا.", done: "تم خلال", seconds: "ث",
-    empty_try: "ستظهر النتائج هنا: كل نسخة بموجتها الصوتية ومشغّلها ونصّها.",
+    empty_try: "شغّل مقطعًا لتمتلئ هذه المسارات: مسارنا أولًا ثم كل طريقة مقارنة.",
     ref_yes: "تم حساب WER و CER مقارنةً بالنص المرجعي بعد التطبيع الخاص باللغة. الألوان توضّح أخطاء الكلمات في كل تفريغ.",
     ref_no: "لم يُدخل نص مرجعي، لذلك لا تُعرض مقاييس الدقة. قارن بين التفريغات بالاستماع.",
     warn_lang: "Whisper يكتشف أن الكلام {d} ({p}٪)، لكن اللغة المختارة {s}. فرض لغة خاطئة يجعل Whisper يكتب الكلام بحروف لغة أخرى أو يترجمه، فتصبح الأرقام بلا معنى. غيّر اللغة وأعد التشغيل.",
@@ -103,7 +106,7 @@ const I18N = {
     warn_window: "مدة التسجيل {s} ثانية، وECHO C-T (نموذجنا) يكتب أول {w} ثانية فقط. قسّم التسجيلات الطويلة إلى مقاطع أقصر.",
     lang_en: "الإنجليزية", lang_ar: "العربية",
     lg_del: "كلمة ناقصة", lg_ins: "كلمة زائدة", lg_sub: "استبدال",
-    cs_desc: "نموذجنا (الإصدار ٤): شبكة قناع عصبية صغيرة على ١٦ كيلوهرتز، مدرّبة على ٥٠ ساعة من الكلام المشوّش ثم مضبوطة بحيث يسمع Whisper الكلام المحسَّن كأنه نظيف.",
+    cs_desc: "شبكة القناع الخاصة بنا، الإصدار ٤",
     cs_missing: "لم يُدرَّب بعد: شغّل scripts/train_enhancer.py.",
     b_cs: "شبكة القناع، الإصدار ٤: ٥٠ ساعة كلام تدريب وضبط واعٍ بالتعرّف، اختيرت على بيانات التطوير الإنجليزية (١٦ كيلوهرتز، بدون إعادة تشكيل)", f_params: "عدد المعاملات", f_hours: "ساعات صوت التدريب",
     m_clearspeech_net: "ClearSpeechNet (نموذجنا)",
@@ -151,6 +154,9 @@ const I18N = {
     f_task: "المهمة", f_temp: "درجة الحرارة", f_beam: "حجم الشعاع", f_lang: "اللغة", f_device: "الجهاز", f_tuned: "مضبوط على التطوير",
     f_boot: "عينات bootstrap", on: "مفعّل", off: "معطّل", cpu: "المعالج",
     footer: "ClearSpeech · مقرر DSAI 456 التعرّف على الكلام، جامعة زويل. جداول النتائج: Whisper Small لكلتا اللغتين، ٢٠٠ جملة اختبار لكل لغة؛ راجع فترات الثقة.",
+    fact_en: "الإنجليزية: ClearSpeechNet + Whisper Small", fact_ar: "العربية: ClearSpeechNet + ECHO C-T",
+    hero_noisy: "الصوت المشوّش", hero_clean: "بعد ClearSpeechNet", d_vs: "نقطة مقارنةً بالأصلي",
+    reference_ph: "اكتب الكلام المنطوق لحساب WER و CER",
     sec_ours: "مسارنا", sec_base: "المقارنات", base_note: "كلها يفرّغها Whisper Small مجمّد",
     ours_note_en: "ClearSpeechNet ثم Whisper Small", ours_note_ar: "ClearSpeechNet ثم ECHO C-T",
     d_better: "أخطاء كلمات أقل من الصوت الأصلي", d_worse: "أخطاء كلمات أكثر من الصوت الأصلي",
@@ -220,6 +226,7 @@ function applyI18n() {
   document.documentElement.lang = uiLang;
   document.documentElement.dir = uiLang === "ar" ? "rtl" : "ltr";
   document.querySelectorAll("[data-i18n]").forEach((n) => { n.textContent = t(n.dataset.i18n); });
+  document.querySelectorAll("[data-i18n-placeholder]").forEach((n) => { n.placeholder = t(n.dataset.i18nPlaceholder); });
   $("#ui-lang").textContent = uiLang === "ar" ? "EN" : "ع";
   $("#rec-btn").querySelector("[data-i18n]").textContent = recorder ? t("stop") : t("record");
   if (!currentFile) $("#file-name").textContent = t("no_file");
@@ -507,32 +514,80 @@ function renderTry(res) {
 function versionCard(v, base, dir, featured) {
   const name = v.key === "original" ? t("v_original") : methodLabel(v.key);
   const colorVar = SERIES_VAR[v.key] || "--s1";
-  const chips = el("div", { class: "metrics" });
+  const side = el("div", { class: "track-side" },
+    el("div", { class: "track-name" }, el("span", { class: "swatch" }), el("h3", { text: name })),
+    v.asr ? el("span", { class: "asr-tag", text: v.asr }) : null);
   if (v.wer != null) {
     const cls = v.key !== "original" && base?.wer != null ? (v.wer < base.wer ? "good" : v.wer > base.wer ? "bad" : "") : "";
-    chips.append(el("span", { class: `chip ${cls}`, text: `${t("wer")} ${fmtPct(v.wer)}` }),
-      el("span", { class: "chip", text: `${t("cer")} ${fmtPct(v.cer)}` }));
+    side.append(el("div", { class: "track-score" },
+      el("span", { class: `score ${cls}`, dir: "ltr", text: fmtPct(v.wer) }), el("span", { class: "score-label", text: t("wer") })),
+    el("div", { class: "track-cer" }, `${t("cer")} `, el("bdi", { dir: "ltr", text: fmtPct(v.cer) })));
+    if (featured && base?.wer != null) {
+      const d = (v.wer - base.wer) * 100;
+      const dc = d < -0.05 ? "good" : d > 0.05 ? "bad" : "";
+      side.append(el("div", { class: `delta ${dc}` },
+        el("b", { dir: "ltr", text: dc ? `${d < 0 ? "−" : "+"}${Math.abs(d).toFixed(1)}` : "0.0" }), el("span", { text: t("d_vs") })));
+    }
   }
-  const card = el("article", { class: `version${featured ? " featured" : ""}${v.key === "original" ? " is-original" : ""}`, style: `--vc:var(${colorVar})` },
-    el("div", { class: "version-head" },
-      el("div", { class: "version-title" }, el("span", { class: "swatch" }), el("h3", { text: name }),
-        v.asr ? el("span", { class: "asr-tag", text: v.asr }) : null),
-      chips),
+  const main = el("div", { class: "track-main" },
     wavePlayer(v.audio_url, colorVar, name),
     el("p", { class: "transcript", dir, text: v.transcript || "—" }),
     el("div", { class: "timing" },
-      `${t("enh_time")} ${(v.enhancement_time_s ?? 0).toFixed(2)} ${t("seconds")}`, "  /  ",
-      `${t("asr_time")} ${v.asr_time_s == null ? "–" : v.asr_time_s.toFixed(2)} ${t("seconds")}`));
-  if (featured && v.wer != null && base?.wer != null) {
-    const d = (v.wer - base.wer) * 100;
-    const cls = d < -0.05 ? "good" : d > 0.05 ? "bad" : "";
-    card.append(el("div", { class: "delta" },
-      el("span", { class: `delta-value ${cls}`, dir: "ltr", text: cls ? `${d < 0 ? "−" : "+"}${Math.abs(d).toFixed(1)}` : "0.0" }),
-      el("span", { class: "delta-text" }, cls ? `${t("d_unit")}: ${t(d < 0 ? "d_better" : "d_worse")} ` : t("d_same"),
-        cls ? el("bdi", { dir: "ltr", text: `(${fmtPct(base.wer)} → ${fmtPct(v.wer)})` }) : null)));
+      el("span", { text: `${t("enh_time")} ${(v.enhancement_time_s ?? 0).toFixed(2)} ${t("seconds")}` }),
+      el("span", { text: `${t("asr_time")} ${v.asr_time_s == null ? "–" : v.asr_time_s.toFixed(2)} ${t("seconds")}` })));
+  if (v.alignment) main.append(el("div", { class: "align-label", text: t("alignment") }), renderAlignment(v.alignment, dir));
+  return el("article", { class: `version${featured ? " featured" : ""}`, style: `--vc:var(${colorVar})` }, side, main);
+}
+
+// ------------------------------------------------------------------ hero: noisy -> clean sweep
+function heroWave() {
+  const c = $("#hero-wave");
+  if (!c) return;
+  const N = 360;
+  let seed = 7;
+  const rand = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
+  const sylls = [[.07, .02, .55], [.12, .025, .9], [.18, .02, .7], [.29, .03, 1], [.35, .02, .6], [.41, .025, .85],
+    [.53, .02, .5], [.58, .03, .95], [.64, .02, .7], [.75, .025, .8], [.8, .03, 1], [.86, .02, .6], [.93, .02, .45]];
+  const speech = new Float32Array(N), noisy = new Float32Array(N);
+  for (let i = 0; i < N; i++) {
+    const x = i / N;
+    let e = 0;
+    for (const [m, w, h] of sylls) e += h * Math.exp(-((x - m) ** 2) / (2 * w * w));
+    speech[i] = Math.min(1, e) * (0.55 + 0.45 * Math.abs(Math.sin(i * 1.9) * Math.cos(i * 0.37)));
+    noisy[i] = Math.min(1, speech[i] * 0.85 + 0.14 + 0.3 * rand());
   }
-  if (v.alignment) card.append(el("div", { class: "align-label", text: t("alignment") }), renderAlignment(v.alignment, dir));
-  return card;
+  let split = reduceMotion ? 0.42 : 1;
+  const draw = () => {
+    const w = c.clientWidth, h = c.clientHeight;
+    if (!w || !h) return;
+    const dpr = window.devicePixelRatio || 1;
+    c.width = Math.round(w * dpr); c.height = Math.round(h * dpr);
+    const ctx = c.getContext("2d");
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    const pad = 22, top = 40, mid = top + (h - top - pad) / 2, amp = (h - top - pad) / 2;
+    const bw = (w - 2 * pad) / N;
+    const sx = pad + split * (w - 2 * pad);
+    for (let i = 0; i < N; i++) {
+      const x = pad + i * bw;
+      const clean = x >= sx;
+      const v = clean ? speech[i] : noisy[i];
+      const bh = Math.max(1.5, v * amp);
+      ctx.fillStyle = clean ? "#7d96ff" : "#4b5a72";
+      ctx.fillRect(x, mid - bh, Math.max(1, bw * 0.62), bh * 2);
+    }
+    const g = ctx.createLinearGradient(sx - 40, 0, sx, 0);
+    g.addColorStop(0, "rgba(125,150,255,0)"); g.addColorStop(1, "rgba(125,150,255,.22)");
+    ctx.fillStyle = g; ctx.fillRect(sx - 40, top - 10, 40, h - top - pad + 20);
+    ctx.fillStyle = "#9db0ff"; ctx.fillRect(sx - 1, top - 14, 2, h - top - pad + 28);
+  };
+  new ResizeObserver(draw).observe(c);
+  if (!reduceMotion) {
+    const t0 = performance.now();
+    const ease = (x) => 1 - Math.pow(1 - x, 3);
+    const step = (now) => { const k = Math.min(1, (now - t0) / 1800); split = 1 - 0.58 * ease(k); draw(); if (k < 1) requestAnimationFrame(step); };
+    setTimeout(() => requestAnimationFrame(step), 250);
+  }
+  draw();
 }
 
 // ------------------------------------------------------------------ RESULTS
@@ -910,6 +965,7 @@ function renderHow() {
 // ------------------------------------------------------------------ boot
 applyI18n();
 route();
+heroWave();
 // enable "our model" only when a trained checkpoint exists
 (async () => {
   try {
