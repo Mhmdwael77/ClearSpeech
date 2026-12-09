@@ -9,7 +9,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600;700&family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="styles.css?v=4">
+  <link rel="stylesheet" href="styles.css?v=5">
 </head>
 <body>
 <a class="skip" href="#main">Skip to content</a>
@@ -47,11 +47,22 @@
           <a class="btn btn-secondary" href="#results"><span data-i18n="cta_results"></span>
             <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" class="flip-rtl"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>
         </div>
-        <dl class="hero-stats" id="hero-stats">
-          <div><dt data-i18n="stat_hours"></dt><dd id="st-hours">50 h</dd></div>
-          <div><dt data-i18n="stat_params"></dt><dd id="st-params">1.35 M</dd></div>
-          <div><dt data-i18n="stat_langs"></dt><dd>EN + AR</dd></div>
-        </dl>
+        <div class="hero-stats" id="hero-stats">
+          <div class="stat-group">
+            <div class="sg-title"><i class="sg-dot ours" aria-hidden="true"></i>ClearSpeechNet <span data-i18n="sg_cs"></span></div>
+            <div class="sg-row">
+              <div class="stat"><b id="st-hours">50 h</b><span data-i18n="stat_hours"></span></div>
+              <div class="stat"><b id="st-params">1.35 M</b><span data-i18n="stat_params"></span></div>
+            </div>
+          </div>
+          <div class="stat-group">
+            <div class="sg-title"><i class="sg-dot" aria-hidden="true"></i>ECHO C-T <span data-i18n="sg_echo"></span></div>
+            <div class="sg-row">
+              <div class="stat"><b>30.5%</b><span data-i18n="stat_mgb3"></span></div>
+              <div class="stat"><b>809 M</b><span data-i18n="stat_echo_params"></span></div>
+            </div>
+          </div>
+        </div>
       </div>
       <figure class="scope" aria-hidden="true">
         <div class="scope-top">
@@ -211,6 +222,6 @@
   </section>
 </main>
 <footer><div class="footer-inner" data-i18n="footer"></div></footer>
-<script src="app.js?v=4"></script>
+<script src="app.js?v=5"></script>
 </body>
 </html>
