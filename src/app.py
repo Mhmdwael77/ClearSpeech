@@ -2,7 +2,7 @@
 
 Upload a recording, choose the language, and compare transcripts of the original audio and its
 enhanced versions (spectral gating, DeepFilterNet2, ClearSpeechNet). English is transcribed by a
-frozen Whisper Small, Arabic by ECHO C-T (our Egyptian Arabic model). WER/CER are shown only when
+frozen Whisper Small, Arabic by ClearSpeech ASR (our Egyptian Arabic model). WER/CER are shown only when
 the user supplies a reference transcript - never for arbitrary uploads.
 
 Run:  python -m src.app            (then open the printed local URL)
@@ -38,7 +38,7 @@ def _cfg() -> dict:
 
 @lru_cache(maxsize=1)
 def _transcriber():
-    """English -> Whisper Small, Arabic -> ECHO C-T (built lazily, one on the GPU at a time)."""
+    """English -> Whisper Small, Arabic -> ClearSpeech ASR (built lazily, one on the GPU at a time)."""
     from .asr_router import build_app_transcriber
 
     return build_app_transcriber(_cfg())
@@ -75,7 +75,7 @@ def read_upload(path: str) -> np.ndarray:
 
 
 OURS_LABEL = "ClearSpeechNet (ours)"
-ASR_NAMES = {"whisper_small": "Whisper Small", "echo_ct": "ECHO C-T"}
+ASR_NAMES = {"whisper_small": "Whisper Small", "echo_ct": "ClearSpeech ASR"}
 
 
 def app_clearspeech_net() -> str:
@@ -84,7 +84,7 @@ def app_clearspeech_net() -> str:
 
 
 def asr_name(language: str, role: str = "baseline") -> str:
-    """Recognizer for this language and role: baselines -> Whisper Small; ours -> Whisper Small (EN) / ECHO C-T (AR)."""
+    """Recognizer for this language and role: baselines -> Whisper Small; ours -> Whisper Small (EN) / ClearSpeech ASR (AR)."""
     from .asr_router import app_routes
 
     key = app_routes(_cfg())[role].get(language, "whisper_small")
@@ -163,14 +163,14 @@ def build_ui():
                    "No reference transcript provided, so no accuracy metrics are shown."))
         for w in res["warnings"]:
             if w["code"] == "asr_window":
-                note += (f" Warning: the recording is {w['seconds']:.0f} s long; ECHO C-T (ours) transcribes only "
+                note += (f" Warning: the recording is {w['seconds']:.0f} s long; ClearSpeech ASR (ours) transcribes only "
                          f"the first {w['window_s']:.0f} s. Cut longer recordings into shorter clips.")
         ap = res["audio_paths"]
         return ap.get("Spectral gating"), ap.get("DeepFilterNet2"), ap.get("ClearSpeechNet (ours)"), table, note
 
     with gr.Blocks(title="ClearSpeech") as demo:
         gr.Markdown("# ClearSpeech\nBaselines (original, spectral gating, DeepFilterNet2) are transcribed by a frozen "
-                    "Whisper Small. Ours: ClearSpeechNet + Whisper Small in English, ClearSpeechNet + ECHO C-T (our "
+                    "Whisper Small. Ours: ClearSpeechNet + Whisper Small in English, ClearSpeechNet + ClearSpeech ASR (our "
                     "Egyptian Arabic recognizer, Whisper Large-v3 Turbo fine-tuned with LoRA) in Arabic. "
                     "Upload a recording, pick its language, and compare transcripts.")
         with gr.Row():

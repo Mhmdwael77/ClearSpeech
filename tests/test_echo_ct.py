@@ -132,9 +132,9 @@ def test_app_baselines_whisper_small_ours_echo_ct_and_window_warning(tmp_path):
     by = {row["Version"]: row for row in res["rows"]}
     assert by["Original"]["Transcript"] == "small:ar" and by["Original"]["ASR"] == "Whisper Small"
     assert by["Spectral gating"]["Transcript"] == "small:ar"
-    assert by["ClearSpeechNet (ours)"]["Transcript"] == "echo:ar" and by["ClearSpeechNet (ours)"]["ASR"] == "ECHO C-T"
+    assert by["ClearSpeechNet (ours)"]["Transcript"] == "echo:ar" and by["ClearSpeechNet (ours)"]["ASR"] == "ClearSpeech ASR"
     assert log == ["load small", "unload small", "load echo"]  # baselines first: one swap per request
-    assert res["asr"] == {"baseline": "Whisper Small", "ours": "ECHO C-T"}
+    assert res["asr"] == {"baseline": "Whisper Small", "ours": "ClearSpeech ASR"}
     assert res["warnings"] and res["warnings"][0]["code"] == "asr_window"
     # without ours, ECHO C-T is not used in Arabic and no window warning applies
     res_b = analyze(str(path), "ar", use_sg=False, use_df=False, transcriber=r, out_dir=str(tmp_path))
