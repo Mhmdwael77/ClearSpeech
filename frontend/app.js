@@ -74,8 +74,10 @@ const I18N = {
     f_task: "Task", f_temp: "Temperature", f_beam: "Beam size", f_lang: "Language", f_device: "Device", f_tuned: "Tuned on dev",
     f_boot: "Bootstrap resamples", on: "on", off: "off", cpu: "CPU",
     footer: "ClearSpeech · DSAI 456 Speech Recognition, Zewail City. Result tables: Whisper Small, both languages, 200 test utterances each; see confidence intervals.",
+    badge: "DSAI 456 course project, Zewail City", cta_try: "Try it with your audio", cta_results: "See the results",
+    stat_hours: "of training speech", stat_params: "parameters", stat_langs: "scored separately",
     fact_en: "English: ClearSpeechNet + Whisper Small", fact_ar: "Arabic: ClearSpeechNet + ECHO C-T",
-    hero_noisy: "Noisy input", hero_clean: "After ClearSpeechNet", d_vs: "pts vs. original",
+    hero_noisy: "Noisy input", hero_clean: "Enhanced by ClearSpeechNet", d_vs: "pts vs. original",
     reference_ph: "Type what was said to get WER and CER",
     sec_ours: "Our pipeline", sec_base: "Baselines", base_note: "Each transcribed by a frozen Whisper Small",
     ours_note_en: "ClearSpeechNet, then Whisper Small", ours_note_ar: "ClearSpeechNet, then ECHO C-T",
@@ -154,6 +156,8 @@ const I18N = {
     f_task: "المهمة", f_temp: "درجة الحرارة", f_beam: "حجم الشعاع", f_lang: "اللغة", f_device: "الجهاز", f_tuned: "مضبوط على التطوير",
     f_boot: "عينات bootstrap", on: "مفعّل", off: "معطّل", cpu: "المعالج",
     footer: "ClearSpeech · مقرر DSAI 456 التعرّف على الكلام، جامعة زويل. جداول النتائج: Whisper Small لكلتا اللغتين، ٢٠٠ جملة اختبار لكل لغة؛ راجع فترات الثقة.",
+    badge: "مشروع مقرر DSAI 456، جامعة زويل", cta_try: "جرّبه بصوتك", cta_results: "شاهد النتائج",
+    stat_hours: "من كلام التدريب", stat_params: "عدد المعاملات", stat_langs: "تقييم منفصل لكل لغة",
     fact_en: "الإنجليزية: ClearSpeechNet + Whisper Small", fact_ar: "العربية: ClearSpeechNet + ECHO C-T",
     hero_noisy: "الصوت المشوّش", hero_clean: "بعد ClearSpeechNet", d_vs: "نقطة مقارنةً بالأصلي",
     reference_ph: "اكتب الكلام المنطوق لحساب WER و CER",
@@ -540,23 +544,24 @@ function versionCard(v, base, dir, featured) {
 }
 
 // ------------------------------------------------------------------ hero: noisy -> clean sweep
+// An illustration, not data: a synthetic utterance whose noisy part turns clean as the scan line passes.
 function heroWave() {
   const c = $("#hero-wave");
   if (!c) return;
-  const N = 360;
-  let seed = 7;
+  const N = 210;
+  let seed = 11;
   const rand = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
-  const sylls = [[.07, .02, .55], [.12, .025, .9], [.18, .02, .7], [.29, .03, 1], [.35, .02, .6], [.41, .025, .85],
-    [.53, .02, .5], [.58, .03, .95], [.64, .02, .7], [.75, .025, .8], [.8, .03, 1], [.86, .02, .6], [.93, .02, .45]];
+  const sylls = [[.06, .018, .55], [.11, .022, .95], [.17, .02, .7], [.27, .026, 1], [.33, .018, .6], [.39, .024, .88],
+    [.52, .02, .5], [.57, .026, .97], [.63, .02, .72], [.74, .024, .84], [.8, .028, 1], [.86, .02, .62], [.93, .018, .45]];
   const speech = new Float32Array(N), noisy = new Float32Array(N);
   for (let i = 0; i < N; i++) {
     const x = i / N;
     let e = 0;
     for (const [m, w, h] of sylls) e += h * Math.exp(-((x - m) ** 2) / (2 * w * w));
-    speech[i] = Math.min(1, e) * (0.55 + 0.45 * Math.abs(Math.sin(i * 1.9) * Math.cos(i * 0.37)));
-    noisy[i] = Math.min(1, speech[i] * 0.85 + 0.14 + 0.3 * rand());
+    speech[i] = Math.min(1, e) * (0.62 + 0.38 * Math.abs(Math.sin(i * 2.3) * Math.cos(i * 0.41)));
+    noisy[i] = Math.min(1, speech[i] * 0.8 + 0.16 + 0.34 * rand());
   }
-  let split = reduceMotion ? 0.42 : 1;
+  let split = reduceMotion ? 0.44 : 1;
   const draw = () => {
     const w = c.clientWidth, h = c.clientHeight;
     if (!w || !h) return;
@@ -564,31 +569,64 @@ function heroWave() {
     c.width = Math.round(w * dpr); c.height = Math.round(h * dpr);
     const ctx = c.getContext("2d");
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    const pad = 22, top = 40, mid = top + (h - top - pad) / 2, amp = (h - top - pad) / 2;
-    const bw = (w - 2 * pad) / N;
-    const sx = pad + split * (w - 2 * pad);
+    const padX = 22, axisH = 18, top = 26, bottom = h - axisH - 6;
+    const mid = (top + bottom) / 2, amp = (bottom - top) / 2;
+    const slot = (w - 2 * padX) / N, bw = Math.max(1.5, slot * 0.58);
+    const sx = padX + split * (w - 2 * padX);
+
+    // centre line + time ticks
+    ctx.fillStyle = "rgba(160,180,215,.16)";
+    ctx.fillRect(padX, Math.round(mid), w - 2 * padX, 1);
+    for (let k = 0; k <= 20; k++) {
+      const x = Math.round(padX + (k / 20) * (w - 2 * padX));
+      ctx.fillStyle = k % 5 === 0 ? "rgba(160,180,215,.38)" : "rgba(160,180,215,.16)";
+      ctx.fillRect(x, h - axisH, 1, k % 5 === 0 ? 7 : 4);
+    }
+
+    const grad = ctx.createLinearGradient(0, top, 0, bottom);
+    grad.addColorStop(0, "#6f8cff"); grad.addColorStop(0.5, "#b4c3ff"); grad.addColorStop(1, "#6f8cff");
+    const bar = (x, y, bwid, bh) => {
+      if (ctx.roundRect) { ctx.beginPath(); ctx.roundRect(x, y, bwid, bh, Math.min(bwid / 2, 2)); ctx.fill(); } else ctx.fillRect(x, y, bwid, bh);
+    };
     for (let i = 0; i < N; i++) {
-      const x = pad + i * bw;
+      const x = padX + i * slot + (slot - bw) / 2;
       const clean = x >= sx;
       const v = clean ? speech[i] : noisy[i];
-      const bh = Math.max(1.5, v * amp);
-      ctx.fillStyle = clean ? "#7d96ff" : "#4b5a72";
-      ctx.fillRect(x, mid - bh, Math.max(1, bw * 0.62), bh * 2);
+      const bh = Math.max(2, v * amp * 0.92);
+      ctx.fillStyle = clean ? grad : `rgba(110,124,148,${0.55 + 0.35 * noisy[i]})`;
+      bar(x, mid - bh, bw, bh * 2);
     }
-    const g = ctx.createLinearGradient(sx - 40, 0, sx, 0);
-    g.addColorStop(0, "rgba(125,150,255,0)"); g.addColorStop(1, "rgba(125,150,255,.22)");
-    ctx.fillStyle = g; ctx.fillRect(sx - 40, top - 10, 40, h - top - pad + 20);
-    ctx.fillStyle = "#9db0ff"; ctx.fillRect(sx - 1, top - 14, 2, h - top - pad + 28);
+
+    // scan line with glow and model tag
+    const glow = ctx.createLinearGradient(sx - 70, 0, sx, 0);
+    glow.addColorStop(0, "rgba(111,140,255,0)"); glow.addColorStop(1, "rgba(111,140,255,.26)");
+    ctx.fillStyle = glow; ctx.fillRect(sx - 70, top - 6, 70, bottom - top + 12);
+    ctx.fillStyle = "#b4c3ff"; ctx.fillRect(sx - 1, top - 4, 2, bottom - top + 8);
+    ctx.font = '600 11px "Instrument Sans", system-ui, sans-serif';
+    const label = "ClearSpeechNet";
+    const tw = ctx.measureText(label).width + 16;
+    const lx = Math.min(w - padX - tw, Math.max(padX, sx - tw / 2)), ly = bottom - 2;
+    ctx.fillStyle = "#3358e6";
+    if (ctx.roundRect) { ctx.beginPath(); ctx.roundRect(lx, ly - 2, tw, 20, 10); ctx.fill(); } else ctx.fillRect(lx, ly - 2, tw, 20);
+    ctx.fillStyle = "#fff"; ctx.textBaseline = "middle"; ctx.fillText(label, lx + 8, ly + 8);
   };
   new ResizeObserver(draw).observe(c);
   if (!reduceMotion) {
     const t0 = performance.now();
     const ease = (x) => 1 - Math.pow(1 - x, 3);
-    const step = (now) => { const k = Math.min(1, (now - t0) / 1800); split = 1 - 0.58 * ease(k); draw(); if (k < 1) requestAnimationFrame(step); };
-    setTimeout(() => requestAnimationFrame(step), 250);
+    const step = (now) => { const k = Math.min(1, (now - t0) / 2000); split = 1 - 0.56 * ease(k); draw(); if (k < 1) requestAnimationFrame(step); };
+    setTimeout(() => requestAnimationFrame(step), 300);
   }
   draw();
+  if (document.fonts) document.fonts.ready.then(draw);
 }
+
+// hero call-to-action: scroll to the studio instead of changing the route
+$("#cta-try").addEventListener("click", (e) => {
+  e.preventDefault();
+  $("#try-form").scrollIntoView({ behavior: reduceMotion ? "auto" : "smooth", block: "start" });
+  setTimeout(() => $("#dropzone").focus?.(), 400);
+});
 
 // ------------------------------------------------------------------ RESULTS
 let runsLoaded = false;
@@ -970,6 +1008,9 @@ heroWave();
 (async () => {
   try {
     if (!info) info = await api("/api/info");
+    const cs = info.clearspeech_net || {};
+    if (cs.train_hours) $("#st-hours").textContent = `${Math.round(cs.train_hours)} h`;
+    if (cs.parameters) $("#st-params").textContent = `${(cs.parameters / 1e6).toFixed(2)} M`;
     for (const [key, box, check, desc] of [["clearspeech_net", "#use-cs", "#cs-check", "#cs-desc"]]) {
       const ok = !!info[key]?.available;
       $(box).disabled = !ok;
