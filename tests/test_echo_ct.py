@@ -66,45 +66,82 @@ class _Fake:
         self.log.append(f"unload {self.name}")
 
 
-def test_router_sends_english_to_whisper_small_and_arabic_to_echo_ct():
+ROUTES = {"baseline": {"en": "whisper_small", "ar": "whisper_small"},
+          "ours": {"en": "whisper_small", "ar": "echo_ct"}}
+
+
+def _router(log, exclusive=True):
+    return LanguageRoutedTranscriber({"whisper_small": lambda: _Fake("small", log),
+                                      "echo_ct": lambda: _Fake("echo", log)},
+                                     exclusive_gpu=exclusive, routes=ROUTES)
+
+
+class _Identity:
+    uses_cuda = False
+
+    def enhance(self, audio, sr):
+        return audio
+
+
+def test_app_routes_echo_ct_only_for_ours_in_arabic():
+    from src.app import _cfg
+    from src.asr_router import app_routes
+
+    assert app_routes(_cfg()) == ROUTES
+
+
+def test_router_uses_echo_ct_only_for_arabic_ours():
     log = []
-    r = LanguageRoutedTranscriber({"en": lambda: _Fake("small", log), "ar": lambda: _Fake("echo", log)})
+    r = _router(log)
     audio = np.zeros(16000, dtype=np.float32)
     assert log == []  # lazy: nothing loaded before the first request
     assert r.transcribe_array(audio, language="en").text == "small:en"
-    assert r.transcribe_array(audio, language="ar").text == "echo:ar"
-    # exclusive GPU: Whisper Small is unloaded before ECHO C-T loads, and vice versa
+    assert r.transcribe_array(audio, language="en", role="ours").text == "small:en"
+    assert r.transcribe_array(audio, language="ar").text == "small:ar"  # Arabic baseline
+    assert log == ["load small"]
+    assert r.transcribe_array(audio, language="ar", role="ours").text == "echo:ar"
+    # exclusive GPU: Whisper Small is unloaded before ECHO C-T loads
     assert log == ["load small", "unload small", "load echo"]
-    assert r.detect_language(audio, language="ar")["language"] == "ar"
-    assert r.window_s("ar") == 30 and r.window_s("en") is None
+    # language ID reuses the loaded backend instead of swapping again
+    assert r.detect_language(audio, language="ar")["language"] == "ar" and log[-1] == "load echo"
+    assert r.window_s("ar") == 30 and r.window_s("en") is None and r.window_s("ar", "baseline") is None
     with pytest.raises(ValueError):
         r.transcribe_array(audio, language="fr")
 
 
 def test_router_keeps_both_when_not_exclusive():
     log = []
-    r = LanguageRoutedTranscriber({"en": lambda: _Fake("small", log), "ar": lambda: _Fake("echo", log)},
-                                  exclusive_gpu=False)
+    r = _router(log, exclusive=False)
     audio = np.zeros(16000, dtype=np.float32)
+    r.transcribe_array(audio, language="ar", role="ours")
     r.transcribe_array(audio, language="ar")
-    r.transcribe_array(audio, language="en")
-    r.transcribe_array(audio, language="ar")
+    r.transcribe_array(audio, language="ar", role="ours")
     assert log == ["load echo", "load small"]
 
 
-def test_app_warns_when_arabic_audio_exceeds_window(tmp_path):
+def test_app_baselines_whisper_small_ours_echo_ct_and_window_warning(tmp_path):
     from src.app import analyze
     from src.audio_io import save_audio
 
     log = []
-    r = LanguageRoutedTranscriber({"en": lambda: _Fake("small", log), "ar": lambda: _Fake("echo", log)})
+    r = _router(log)
     t = np.arange(16000 * 35) / 16000
     path = save_audio(tmp_path / "long.wav", (0.1 * np.sin(2 * np.pi * 220 * t)).astype(np.float32))
-    res = analyze(str(path), "ar", use_sg=False, use_df=False, transcriber=r, out_dir=str(tmp_path))
-    assert res["rows"][0]["Transcript"] == "echo:ar"
+    res = analyze(str(path), "ar", use_sg=True, use_df=False, use_cs=True, transcriber=r,
+                  enhancer_factory=lambda m, lang: _Identity(), out_dir=str(tmp_path))
+    by = {row["Version"]: row for row in res["rows"]}
+    assert by["Original"]["Transcript"] == "small:ar" and by["Original"]["ASR"] == "Whisper Small"
+    assert by["Spectral gating"]["Transcript"] == "small:ar"
+    assert by["ClearSpeechNet (ours)"]["Transcript"] == "echo:ar" and by["ClearSpeechNet (ours)"]["ASR"] == "ECHO C-T"
+    assert log == ["load small", "unload small", "load echo"]  # baselines first: one swap per request
+    assert res["asr"] == {"baseline": "Whisper Small", "ours": "ECHO C-T"}
     assert res["warnings"] and res["warnings"][0]["code"] == "asr_window"
-    res_en = analyze(str(path), "en", use_sg=False, use_df=False, transcriber=r, out_dir=str(tmp_path))
-    assert res_en["warnings"] == []
+    # without ours, ECHO C-T is not used in Arabic and no window warning applies
+    res_b = analyze(str(path), "ar", use_sg=False, use_df=False, transcriber=r, out_dir=str(tmp_path))
+    assert res_b["rows"][0]["Transcript"] == "small:ar" and res_b["warnings"] == []
+    res_en = analyze(str(path), "en", use_sg=False, use_df=False, use_cs=True, transcriber=r,
+                     enhancer_factory=lambda m, lang: _Identity(), out_dir=str(tmp_path))
+    assert all(row["Transcript"] == "small:en" for row in res_en["rows"]) and res_en["warnings"] == []
 
 
 # --------------------------------------------------------------------------- real model

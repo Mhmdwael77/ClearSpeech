@@ -74,6 +74,7 @@ def read_upload(path: str) -> np.ndarray:
     return audio
 
 
+OURS_LABEL = "ClearSpeechNet (ours)"
 ASR_NAMES = {"whisper_small": "Whisper Small", "echo_ct": "ECHO C-T"}
 
 
@@ -82,10 +83,12 @@ def app_clearspeech_net() -> str:
     return _cfg().get("app_clearspeech_net", "clearspeech_net_v4")
 
 
-def asr_name(language: str) -> str:
-    """Recognizer serving this language in the app: Whisper Small (EN) or ECHO C-T (AR)."""
-    routing = _cfg().get("app_asr", {})
-    return ASR_NAMES.get(routing.get(language, "whisper_small"), routing.get(language, "Whisper Small"))
+def asr_name(language: str, role: str = "baseline") -> str:
+    """Recognizer for this language and role: baselines -> Whisper Small; ours -> Whisper Small (EN) / ECHO C-T (AR)."""
+    from .asr_router import app_routes
+
+    key = app_routes(_cfg())[role].get(language, "whisper_small")
+    return ASR_NAMES.get(key, key)
 
 
 def analyze(audio_path: str | None, language: str, use_sg: bool = True, use_df: bool = True,
@@ -108,7 +111,7 @@ def analyze(audio_path: str | None, language: str, use_sg: bool = True, use_df: 
     for flag, method, key, label in ((use_sg, "spectral_gating", "spectral_gating", "Spectral gating"),
                                      (use_df, "deepfilternet2", "deepfilternet2", "DeepFilterNet2"),
                                      (use_cs, cs_method or app_clearspeech_net(), "clearspeech_net",
-                                      "ClearSpeechNet (ours)")):
+                                      OURS_LABEL)):
         if flag:
             enhanced, t = timed_enhance(enhancer_factory(method, language), audio, SR)
             path = save_audio(out_dir / f"{key}.wav", enhanced)
@@ -117,10 +120,15 @@ def analyze(audio_path: str | None, language: str, use_sg: bool = True, use_df: 
     reference = (reference or "").strip()
     normalize = get_normalizer(language, _cfg()["evaluation"]["normalization"].get(language, {}))
     rows, audio_paths = [], {}
+    roles = getattr(transcriber, "supports_roles", False)
+    # baselines first, ours last: at most one recognizer swap per request on the 4 GB GPU
     for label, (sig, enh_t, path) in versions.items():
-        res = transcriber.transcribe_array(sig, audio_path=path, language=language)
+        role = "ours" if label == OURS_LABEL else "baseline"
+        kw = {"role": role} if roles else {}
+        res = transcriber.transcribe_array(sig, audio_path=path, language=language, **kw)
         audio_paths[label] = path
-        row = {"Version": label, "Transcript": res.text if res.ok else f"[error] {res.error}",
+        row = {"Version": label, "ASR": asr_name(language, role) if roles else None,
+               "Transcript": res.text if res.ok else f"[error] {res.error}",
                "Enhancement time (s)": round(enh_t, 3),
                "ASR time (s)": round(res.inference_time_s, 3) if res.ok else None}
         if reference and res.ok:
@@ -128,11 +136,14 @@ def analyze(audio_path: str | None, language: str, use_sg: bool = True, use_df: 
             row.update({"WER": round(s.wer * 100, 2), "CER": round(s.cer * 100, 2)})
         rows.append(row)
     warnings = []
-    window = transcriber.window_s(language) if hasattr(transcriber, "window_s") else None
+    window = None
+    if OURS_LABEL in versions and hasattr(transcriber, "window_s"):
+        window = transcriber.window_s(language, "ours") if roles else transcriber.window_s(language)
     if window and len(audio) / SR > window:
         warnings.append({"code": "asr_window", "seconds": round(len(audio) / SR, 1), "window_s": window})
     return {"rows": rows, "audio_paths": audio_paths, "has_reference": bool(reference),
-            "duration_s": len(audio) / SR, "warnings": warnings, "asr": asr_name(language)}
+            "duration_s": len(audio) / SR, "warnings": warnings,
+            "asr": {"baseline": asr_name(language, "baseline"), "ours": asr_name(language, "ours")}}
 
 
 def build_ui():
@@ -145,21 +156,22 @@ def build_ui():
         except (ValueError, AudioLoadError) as exc:
             raise gr.Error(str(exc))
         table = pd.DataFrame(res["rows"])
-        note = (f"Recognizer: {res['asr']}. Processed {res['duration_s']:.1f} s of audio in "
+        note = (f"Recognizers: baselines {res['asr']['baseline']}, ours {res['asr']['ours']}. Processed {res['duration_s']:.1f} s of audio in "
                 f"{time.perf_counter() - t0:.1f} s. "
                 + ("WER/CER computed against your reference transcript (after language-specific normalization)."
                    if res["has_reference"] else
                    "No reference transcript provided, so no accuracy metrics are shown."))
         for w in res["warnings"]:
             if w["code"] == "asr_window":
-                note += (f" Warning: the recording is {w['seconds']:.0f} s long; ECHO C-T transcribes only the "
-                         f"first {w['window_s']:.0f} s. Cut longer recordings into shorter clips.")
+                note += (f" Warning: the recording is {w['seconds']:.0f} s long; ECHO C-T (ours) transcribes only "
+                         f"the first {w['window_s']:.0f} s. Cut longer recordings into shorter clips.")
         ap = res["audio_paths"]
         return ap.get("Spectral gating"), ap.get("DeepFilterNet2"), ap.get("ClearSpeechNet (ours)"), table, note
 
     with gr.Blocks(title="ClearSpeech") as demo:
-        gr.Markdown("# ClearSpeech\nEnglish: speech enhancement before a frozen Whisper Small. "
-                    "Arabic: ECHO C-T, our Egyptian Arabic recognizer (Whisper Large-v3 Turbo fine-tuned with LoRA). "
+        gr.Markdown("# ClearSpeech\nBaselines (original, spectral gating, DeepFilterNet2) are transcribed by a frozen "
+                    "Whisper Small. Ours: ClearSpeechNet + Whisper Small in English, ClearSpeechNet + ECHO C-T (our "
+                    "Egyptian Arabic recognizer, Whisper Large-v3 Turbo fine-tuned with LoRA) in Arabic. "
                     "Upload a recording, pick its language, and compare transcripts.")
         with gr.Row():
             with gr.Column():

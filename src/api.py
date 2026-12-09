@@ -110,7 +110,7 @@ def create_app(cfg: dict | None = None, transcriber=None, enhancer_factory: Call
     # ------------------------------------------------------------------ helpers
     def get_transcriber():
         if state["transcriber"] is None:
-            from .asr_router import build_app_transcriber  # EN -> Whisper Small, AR -> ECHO C-T
+            from .asr_router import build_app_transcriber  # baselines: Whisper Small; ours AR: ECHO C-T
             state["transcriber"] = build_app_transcriber(cfg)
         return state["transcriber"]
 
@@ -162,8 +162,10 @@ def create_app(cfg: dict | None = None, transcriber=None, enhancer_factory: Call
         e = cfg.get("echo_ct", {})
         adapter = Path(e.get("adapter_dir", "models/echo_ct/adapter"))
         adapter = adapter if adapter.is_absolute() else ROOT / adapter
-        routing = cfg.get("app_asr", {"en": "whisper_small", "ar": "whisper_small"})
-        return {"en": routing.get("en", "whisper_small"), "ar": routing.get("ar", "whisper_small"),
+        from .asr_router import app_routes
+
+        routes = app_routes(cfg)
+        return {"baseline": routes["baseline"], "ours": routes["ours"],
                 "echo_ct": {"base_model": e.get("base_model"), "revision": e.get("revision"),
                             "adapter_available": adapter_available(adapter), "lora_rank": 16,
                             "window_s": e.get("window_s", 30)},
@@ -257,7 +259,7 @@ def create_app(cfg: dict | None = None, transcriber=None, enhancer_factory: Call
         versions = []
         for row in res["rows"]:
             key = VERSION_KEYS[row["Version"]]
-            v = {"key": key, "transcript": row["Transcript"], "enhancement_time_s": row["Enhancement time (s)"],
+            v = {"key": key, "asr": row.get("ASR"), "transcript": row["Transcript"], "enhancement_time_s": row["Enhancement time (s)"],
                  "asr_time_s": row["ASR time (s)"], "audio_url": f"/api/jobs/{job}/audio/{key}"}
             if res["has_reference"] and "WER" in row:
                 hyp_n = normalize(row["Transcript"])

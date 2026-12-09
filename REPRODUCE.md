@@ -91,6 +91,6 @@ Phase 1 script names its methods explicitly.
 ## 7. Demos
 
 ```bash
-$PY -m src.api        # web app (frontend/): EN -> Whisper Small (+ ClearSpeechNet v4), AR -> ECHO C-T
+$PY -m src.api        # web app (frontend/): baselines -> Whisper Small; ours = ClearSpeechNet v4 + Whisper Small (EN) / ECHO C-T (AR)
 $PY -m src.app        # Gradio demo, same routing
 ```

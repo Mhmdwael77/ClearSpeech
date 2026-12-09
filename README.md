@@ -10,10 +10,16 @@ same design and are always reported separately.
 
 ## Final setup
 
-| Language | Front-end | Recognizer (app and demo) |
+In the app and demo, the baselines (original, spectral gating, DeepFilterNet2) are always transcribed by the
+frozen Whisper Small. "Ours" is our full pipeline:
+
+| Language | Ours: front-end | Ours: recognizer |
 |---|---|---|
-| English | ClearSpeechNet **v4** (optional), chosen on the English dev set | Whisper Small, frozen |
-| Arabic | enhancers optional | **ECHO C-T**: Whisper Large-v3 Turbo **fine-tuned** with a LoRA adapter (rank 16) on Egyptian Arabic (ECHO recordings + MGB-3) |
+| English | ClearSpeechNet **v4**, chosen on the English dev set | Whisper Small, frozen |
+| Arabic | ClearSpeechNet **v4** | **ECHO C-T**: Whisper Large-v3 Turbo **fine-tuned** with a LoRA adapter (rank 16) on Egyptian Arabic (ECHO recordings + MGB-3) |
+
+In Arabic, "ours" therefore changes the enhancer *and* the recognizer, so its gain over the baselines mixes both
+effects.
 
 * **All result tables (English and Arabic) were measured with Whisper Small** by `src.experiment` and were
   **not** re-run with ECHO C-T. ECHO C-T's own numbers (MGB-3 test, from its README): 30.53% WER / 15.53% CER,
@@ -21,7 +27,7 @@ same design and are always reported separately.
 * ECHO C-T is loaded exactly as its `transcribe.py` does (base `openai/whisper-large-v3-turbo` @ `41f01f3f` +
   `PeftModel.from_pretrained(adapter).merge_and_unload()`, fp16 on GPU) and decoded with `language="ar"`,
   `task="transcribe"`, `num_beams=5`, `do_sample=False`, no timestamps, one 30 s window (the app warns for longer
-  Arabic audio). Code: `src/echo_ct.py`; routing by language: `src/asr_router.py` (one recognizer on the 4 GB GPU
+  Arabic audio). Code: `src/echo_ct.py`; routing by role and language: `src/asr_router.py` (one recognizer on the 4 GB GPU
   at a time).
 * **The ECHO C-T adapter must never be published or uploaded** (its README: volunteer recordings + MGB-3).
   It lives in `models/echo_ct/adapter/`, which is git-ignored; copy it there from the ECHO folder.
