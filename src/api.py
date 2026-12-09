@@ -341,7 +341,14 @@ def create_app(cfg: dict | None = None, transcriber=None, enhancer_factory: Call
 
     # ------------------------------------------------------------------ frontend
     if FRONTEND_DIR.is_dir():
-        app.mount("/", StaticFiles(directory=FRONTEND_DIR, html=True), name="frontend")
+        class _NoCacheStatic(StaticFiles):
+            """Browsers must revalidate the frontend on every load, so an update is never mixed with a stale copy."""
+            async def get_response(self, path, scope):
+                resp = await super().get_response(path, scope)
+                resp.headers["Cache-Control"] = "no-cache"
+                return resp
+
+        app.mount("/", _NoCacheStatic(directory=FRONTEND_DIR, html=True), name="frontend")
 
     @app.exception_handler(Exception)
     def _unhandled(_request, exc):  # never leak stack traces to the browser
