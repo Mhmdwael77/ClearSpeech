@@ -76,7 +76,7 @@ def read_upload(path: str) -> np.ndarray:
 
 
 OURS_LABEL = "ClearSpeechNet (ours)"
-ASR_NAMES = {"whisper_small": "Whisper Small", "echo_ct": "ClearSpeech ASR"}
+ASR_NAMES = {"whisper_small": "Whisper Small", "clearspeech_asr": "ClearSpeech ASR"}
 
 
 def app_clearspeech_net() -> str:

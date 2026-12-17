@@ -82,12 +82,12 @@ def test_clean_first_pass_is_not_retried():
 
 
 def test_router_passes_caps_and_retries_through_roles():
-    small, echo = _LoopingBackend(), _LoopingBackend()
-    r = LanguageRoutedTranscriber({"whisper_small": lambda: small, "echo_ct": lambda: echo}, exclusive_gpu=False,
+    small, asr = _LoopingBackend(), _LoopingBackend()
+    r = LanguageRoutedTranscriber({"whisper_small": lambda: small, "clearspeech_asr": lambda: asr}, exclusive_gpu=False,
                                   routes={"baseline": {"en": "whisper_small", "ar": "whisper_small"},
-                                          "ours": {"en": "whisper_small", "ar": "echo_ct"}})
+                                          "ours": {"en": "whisper_small", "ar": "clearspeech_asr"}})
     audio = np.zeros(16000 * 12, dtype=np.float32)
-    for role, backend in (("baseline", small), ("ours", echo)):
+    for role, backend in (("baseline", small), ("ours", asr)):
         res = guarded_transcribe(r, audio, language="ar", role=role)
         assert res.retried and res.text == CLEAN_AR and backend.calls[0] == {"max_new_tokens": 140}
 

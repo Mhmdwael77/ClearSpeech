@@ -1,12 +1,12 @@
-"""ECHO C-T: our Egyptian Arabic recognizer, used for Arabic in the web app and the Gradio demo.
+"""ClearSpeech ASR: our Egyptian Arabic recognizer, used for Arabic in the web app and the Gradio demo.
 
-ECHO C-T is Whisper Large-v3 Turbo fine-tuned with a LoRA adapter (rank 16) on ECHO's Egyptian
-Arabic recordings and MGB-3. It is loaded and decoded exactly as the ECHO folder's
+ClearSpeech ASR is Whisper Large-v3 Turbo fine-tuned with a LoRA adapter (rank 16) on Egyptian
+Arabic diary recordings and MGB-3. It is loaded and decoded exactly as the adapter's original
 ``transcribe.py`` does: base model at a pinned revision + ``PeftModel.from_pretrained(adapter)
 .merge_and_unload()``, float16 on GPU; decoding language="ar", task="transcribe", num_beams=5,
 do_sample=False, no timestamps, one 30 s window (longer audio is cut off).
 
-The adapter lives in ``models/echo_ct/adapter/`` and is git-ignored: its README forbids publishing
+The adapter lives in ``models/clearspeech_asr/adapter/`` and is git-ignored: its README forbids publishing
 or uploading it. The base model is downloaded from Hugging Face into ``$CLEARSPEECH_DATA_DIR/hf_cache``
 (outside the synced project folder) when the data directory is set.
 
@@ -32,8 +32,8 @@ logger = logging.getLogger(__name__)
 ROOT = Path(__file__).resolve().parents[1]
 BASE = "openai/whisper-large-v3-turbo"
 REVISION = "41f01f3fe87f28c78e2fbf8b568835947dd65ed9"
-ADAPTER = ROOT / "models" / "echo_ct" / "adapter"
-# Exactly the SETTINGS of ECHO's transcribe.py.
+ADAPTER = ROOT / "models" / "clearspeech_asr" / "adapter"
+# Exactly the SETTINGS of the adapter's original transcribe.py.
 SETTINGS = {"language": "ar", "task": "transcribe", "num_beams": 5, "do_sample": False, "return_timestamps": False}
 RATE, WINDOW_S = 16000, 30
 
@@ -49,12 +49,12 @@ def adapter_available(adapter_dir: str | Path = ADAPTER) -> bool:
     return (d / "adapter_config.json").is_file() and (d / "adapter_model.safetensors").is_file()
 
 
-class EchoCTTranscriber:
-    """Whisper Large-v3 Turbo + ECHO's Egyptian Arabic LoRA adapter (merged). Arabic only."""
+class ClearSpeechASRTranscriber:
+    """Whisper Large-v3 Turbo + our Egyptian Arabic LoRA adapter (merged). Arabic only."""
 
     language = "ar"
     window_s = WINDOW_S
-    # Web-app hooks (src/asr_guard.py). Without ``overrides`` decoding is exactly ECHO's SETTINGS.
+    # Web-app hooks (src/asr_guard.py). Without ``overrides`` decoding is exactly the original SETTINGS.
     supports_overrides = True
 
     def __init__(self, adapter_dir: str | Path = ADAPTER, base: str = BASE, revision: str = REVISION,
@@ -64,15 +64,15 @@ class EchoCTTranscriber:
 
         self.adapter_dir = Path(adapter_dir)
         if not adapter_available(self.adapter_dir):
-            raise FileNotFoundError(f"ECHO C-T adapter not found in {self.adapter_dir} "
-                                    "(copy the ECHO folder's adapter/ there; it is never committed)")
+            raise FileNotFoundError(f"ClearSpeech ASR adapter not found in {self.adapter_dir} "
+                                    "(copy the model's source adapter/ folder there; it is never committed)")
         self.base, self.revision = base, revision
         self.cache_dir = cache_dir if cache_dir is not None else default_cache_dir()
         self.device = resolve_device(device)
         self.dtype = torch.float16 if self.device == "cuda" else torch.float32
-        logger.info("Loading ECHO C-T (%s@%s + %s) on %s, %s", base, revision[:8], self.adapter_dir,
+        logger.info("Loading ClearSpeech ASR (%s@%s + %s) on %s, %s", base, revision[:8], self.adapter_dir,
                     self.device, self.dtype)
-        # Same calls as ECHO's transcribe.py load_model().
+        # Same calls as the original transcribe.py load_model().
         self.processor = WhisperProcessor.from_pretrained(base, revision=revision, cache_dir=self.cache_dir)
         model = WhisperForConditionalGeneration.from_pretrained(base, revision=revision, torch_dtype=self.dtype,
                                                                 cache_dir=self.cache_dir)
@@ -87,7 +87,7 @@ class EchoCTTranscriber:
     def decode_options(self, language: str | None = None) -> dict:
         language = language or self.language
         if language != "ar":
-            raise ValueError("ECHO C-T is an Arabic model; route other languages to Whisper Small")
+            raise ValueError("ClearSpeech ASR is an Arabic model; route other languages to Whisper Small")
         return dict(SETTINGS)
 
     def _sync(self) -> None:
@@ -106,7 +106,7 @@ class EchoCTTranscriber:
 
     @torch.no_grad()
     def _transcribe_array(self, audio: np.ndarray, overrides: dict | None = None) -> str:
-        # Same as ECHO's transcribe(): the feature extractor pads/cuts to one 30 s window.
+        # Same as the original transcribe(): the feature extractor pads/cuts to one 30 s window.
         settings = dict(SETTINGS)
         if overrides:
             overrides = dict(overrides)
@@ -135,7 +135,7 @@ class EchoCTTranscriber:
         except Exception as exc:  # keep batch runs alive; error is recorded per file
             res.error = f"{type(exc).__name__}: {exc}"
         if res.error:
-            logger.error("ECHO C-T transcription failed for %s: %s", audio_path, res.error)
+            logger.error("ClearSpeech ASR transcription failed for %s: %s", audio_path, res.error)
         return res
 
     def transcribe_file(self, path: str | Path, language: str | None = None) -> TranscriptionResult:
@@ -171,7 +171,7 @@ class EchoCTTranscriber:
         import peft
         import transformers
 
-        return {"model_name": "ECHO C-T", "base_model": self.base, "base_revision": self.revision,
+        return {"model_name": "ClearSpeech ASR", "base_model": self.base, "base_revision": self.revision,
                 "adapter": str(self.adapter_dir), "lora_rank": 16, "device": self.device,
                 "dtype": str(self.dtype).replace("torch.", ""), "decoding": dict(SETTINGS), "window_s": WINDOW_S,
                 "transformers_version": transformers.__version__, "peft_version": peft.__version__,

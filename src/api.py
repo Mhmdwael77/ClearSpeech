@@ -110,7 +110,7 @@ def create_app(cfg: dict | None = None, transcriber=None, enhancer_factory: Call
     # ------------------------------------------------------------------ helpers
     def get_transcriber():
         if state["transcriber"] is None:
-            from .asr_router import build_app_transcriber  # baselines: Whisper Small; ours AR: ECHO C-T
+            from .asr_router import build_app_transcriber  # baselines: Whisper Small; ours AR: ClearSpeech ASR
             state["transcriber"] = build_app_transcriber(cfg)
         return state["transcriber"]
 
@@ -157,16 +157,16 @@ def create_app(cfg: dict | None = None, transcriber=None, enhancer_factory: Call
 
     def app_asr_info() -> dict:
         """Which recognizer serves each language in the app (results tables: Whisper Small for both)."""
-        from .echo_ct import adapter_available
+        from .clearspeech_asr import adapter_available
 
-        e = cfg.get("echo_ct", {})
-        adapter = Path(e.get("adapter_dir", "models/echo_ct/adapter"))
+        e = cfg.get("clearspeech_asr", {})
+        adapter = Path(e.get("adapter_dir", "models/clearspeech_asr/adapter"))
         adapter = adapter if adapter.is_absolute() else ROOT / adapter
         from .asr_router import app_routes
 
         routes = app_routes(cfg)
         return {"baseline": routes["baseline"], "ours": routes["ours"],
-                "echo_ct": {"base_model": e.get("base_model"), "revision": e.get("revision"),
+                "clearspeech_asr": {"base_model": e.get("base_model"), "revision": e.get("revision"),
                             "adapter_available": adapter_available(adapter), "lora_rank": 16,
                             "window_s": e.get("window_s", 30)},
                 "results_measured_with": "whisper_small"}

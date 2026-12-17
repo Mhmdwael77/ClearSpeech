@@ -7,7 +7,7 @@ __pycache__/
 data/
 models/**/*.pt
 
-# ECHO C-T LoRA adapter: its README forbids publishing or uploading it. Never commit.
-models/echo_ct/
+# ClearSpeech ASR LoRA adapter: its README forbids publishing or uploading it. Never commit.
+models/clearspeech_asr/
 # archived ClearSpeechNet checkpoints (v1-v3): kept on disk, never committed, like models/**/*.pt
 archive/**/*.pt

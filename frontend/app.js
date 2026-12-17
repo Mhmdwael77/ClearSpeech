@@ -7,12 +7,12 @@ const I18N = {
     tagline: "Speech enhancement for noise-robust recognition in English and Arabic",
     nav_try: "Try it", nav_results: "Results", nav_how: "How it works",
     try_eyebrow: "Live demo", try_title: "Speech recognition that holds up in noise",
-    try_lead: "Upload or record a clip. ClearSpeech cleans it with our pipeline and two baseline enhancers, transcribes every version, and lines them up as tracks you can play and compare.",
+    try_lead: "Upload or record a clip. ClearSpeech removes the noise and writes down what was said. Listen to each version and compare the text side by side.",
     audio: "Recording", drop_title: "Drop an audio file here or click to browse", drop_hint: "WAV, FLAC, MP3, OGG, WebM · up to 5 minutes",
     record: "Record", stop: "Stop", no_file: "No file selected", recorded: "Microphone recording",
     spoken_language: "Spoken language", enhancement: "Versions to compare",
-    sg_desc: "Classical noise suppression",
-    df_desc: "Pretrained neural enhancer",
+    sg_desc: "A simple noise filter, for comparison",
+    df_desc: "Another noise remover, for comparison",
     reference: "Reference transcript", reference_hint: "Optional. Without it, no accuracy numbers are shown.",
     run: "Transcribe & compare", running: "Transcribing", first_load: "the first request also loads the models",
     need_file: "Please choose or record an audio file first.", done: "Done in", seconds: "s",
@@ -26,7 +26,7 @@ const I18N = {
     warn_window: "The recording is {s} s long; ClearSpeech ASR (ours) transcribes only the first {w} s. Cut longer recordings into shorter clips.",
     lang_en: "English", lang_ar: "Arabic",
     lg_del: "missing word", lg_ins: "extra word", lg_sub: "substituted",
-    cs_desc: "Our v4 mask network",
+    cs_desc: "Our noise remover",
     cs_missing: "Not trained yet: run scripts/train_enhancer.py.",
     b_cs: "Our mask network, v4: 50 h of training speech, ASR-aware fine-tuning, chosen on English dev (16 kHz, no resampling)", f_params: "Parameters", f_hours: "Training audio (h)",
     m_clearspeech_net: "ClearSpeechNet (ours)",
@@ -75,16 +75,16 @@ const I18N = {
     f_boot: "Bootstrap resamples", on: "on", off: "off", cpu: "CPU",
     footer: "ClearSpeech · DSAI 456 Speech Recognition, Zewail City. Result tables: Whisper Small, both languages, 200 test utterances each; see confidence intervals.",
     badge: "DSAI 456 course project, Zewail City", cta_try: "Try it with your audio", cta_results: "See the results",
-    stat_hours: "training speech", stat_params: "parameters", sg_cs: "(noise removal, ours)", sg_echo: "(speech-to-text, ours)",
-    stat_mgb3: "WER on MGB-3 test, vs 46.0% for the base model", stat_echo_params: "parameters, 13.9 M of them fine-tuned (LoRA)",
+    stat_hours: "training speech", stat_params: "parameters", sg_cs: "(noise removal, ours)", sg_asr: "(speech-to-text, ours)",
+    stat_mgb3: "WER on MGB-3 test, vs 46.0% for the base model", stat_asr_params: "parameters, 13.9 M of them fine-tuned (LoRA)",
     fact_en: "English: ClearSpeechNet + Whisper Small", fact_ar: "Arabic: ClearSpeechNet + ClearSpeech ASR",
     hero_noisy: "Noisy input", hero_clean: "Enhanced by ClearSpeechNet", d_vs: "pts vs. original",
     rep_detected: "Repetition detected (hallucination)", rep_retry: "Retry: decoded again with temperature fallback. The transcript below is the retry.",
     rep_still: "The retry still repeats. Treat this transcript as unreliable.", rep_none: "No retry was possible.",
     rep_first: "First pass (looped)", rep_badge: "Retry",
-    reference_ph: "Type what was said to get WER and CER",
-    sec_ours: "Our pipeline", sec_base: "Baselines", base_note: "Each transcribed by a frozen Whisper Small",
-    ours_note_en: "ClearSpeechNet, then Whisper Small", ours_note_ar: "ClearSpeechNet, then ClearSpeech ASR",
+    reference_ph: "Type what was said to see how many words each version got wrong",
+    sec_ours: "Our pipeline", sec_base: "Baselines", base_note: "Other cleaning methods, for comparison",
+    ours_note_en: "Cleaned and transcribed by ClearSpeech", ours_note_ar: "Cleaned and transcribed by ClearSpeech",
     d_better: "fewer word errors than the original audio", d_worse: "more word errors than the original audio",
     d_same: "Same word error rate as the original audio", d_unit: "pts WER", play: "Play", pause: "Pause",
     err_network: "Could not reach the ClearSpeech server. Is python -m src.api running?",
@@ -93,12 +93,12 @@ const I18N = {
     tagline: "تحسين الكلام لتعرّف أدق وسط الضوضاء، بالإنجليزية والعربية",
     nav_try: "جرّب", nav_results: "النتائج", nav_how: "كيف يعمل",
     try_eyebrow: "تجربة مباشرة", try_title: "تعرّف على الكلام يصمد أمام الضوضاء",
-    try_lead: "ارفع مقطعًا أو سجّله. ينظّفه ClearSpeech بمسارنا وبطريقتين للمقارنة، ثم يفرّغ كل نسخة ويعرضها كمسارات تسمعها وتقارن بينها.",
+    try_lead: "ارفع مقطعًا أو سجّله. يزيل ClearSpeech الضوضاء ويكتب الكلام. اسمع كل نسخة وقارن النصوص جنبًا إلى جنب.",
     audio: "التسجيل", drop_title: "اسحب ملفًا صوتيًا هنا أو اضغط للاختيار", drop_hint: "WAV و FLAC و MP3 و OGG و WebM · حتى ٥ دقائق",
     record: "تسجيل", stop: "إيقاف", no_file: "لم يتم اختيار ملف", recorded: "تسجيل من الميكروفون",
     spoken_language: "لغة الكلام", enhancement: "النسخ المطلوب مقارنتها",
-    sg_desc: "كبت ضوضاء تقليدي",
-    df_desc: "محسِّن عصبي مدرَّب مسبقًا",
+    sg_desc: "فلتر ضوضاء بسيط، للمقارنة",
+    df_desc: "مزيل ضوضاء آخر، للمقارنة",
     reference: "النص المرجعي", reference_hint: "اختياري. بدونه لا تُعرض أرقام دقة.",
     run: "فرّغ وقارن", running: "جارٍ التفريغ", first_load: "أول طلب يحمّل النماذج أيضًا",
     need_file: "من فضلك اختر ملفًا صوتيًا أو سجّل مقطعًا أولًا.", done: "تم خلال", seconds: "ث",
@@ -112,7 +112,7 @@ const I18N = {
     warn_window: "مدة التسجيل {s} ثانية، وClearSpeech ASR (نموذجنا) يكتب أول {w} ثانية فقط. قسّم التسجيلات الطويلة إلى مقاطع أقصر.",
     lang_en: "الإنجليزية", lang_ar: "العربية",
     lg_del: "كلمة ناقصة", lg_ins: "كلمة زائدة", lg_sub: "استبدال",
-    cs_desc: "شبكة القناع الخاصة بنا، الإصدار ٤",
+    cs_desc: "مزيل الضوضاء الخاص بنا",
     cs_missing: "لم يُدرَّب بعد: شغّل scripts/train_enhancer.py.",
     b_cs: "شبكة القناع، الإصدار ٤: ٥٠ ساعة كلام تدريب وضبط واعٍ بالتعرّف، اختيرت على بيانات التطوير الإنجليزية (١٦ كيلوهرتز، بدون إعادة تشكيل)", f_params: "عدد المعاملات", f_hours: "ساعات صوت التدريب",
     m_clearspeech_net: "ClearSpeechNet (نموذجنا)",
@@ -161,16 +161,16 @@ const I18N = {
     f_boot: "عينات bootstrap", on: "مفعّل", off: "معطّل", cpu: "المعالج",
     footer: "ClearSpeech · مقرر DSAI 456 التعرّف على الكلام، جامعة زويل. جداول النتائج: Whisper Small لكلتا اللغتين، ٢٠٠ جملة اختبار لكل لغة؛ راجع فترات الثقة.",
     badge: "مشروع مقرر DSAI 456، جامعة زويل", cta_try: "جرّبه بصوتك", cta_results: "شاهد النتائج",
-    stat_hours: "كلام تدريب", stat_params: "معامل", sg_cs: "(إزالة الضوضاء، نموذجنا)", sg_echo: "(تحويل الكلام لنص، نموذجنا)",
-    stat_mgb3: "WER على اختبار MGB-3، مقابل ‎46.0%‎ للنموذج الأساسي", stat_echo_params: "معامل، منها ‎13.9 M‎ مضبوطة بـ LoRA",
+    stat_hours: "كلام تدريب", stat_params: "معامل", sg_cs: "(إزالة الضوضاء، نموذجنا)", sg_asr: "(تحويل الكلام لنص، نموذجنا)",
+    stat_mgb3: "WER على اختبار MGB-3، مقابل ‎46.0%‎ للنموذج الأساسي", stat_asr_params: "معامل، منها ‎13.9 M‎ مضبوطة بـ LoRA",
     fact_en: "الإنجليزية: ClearSpeechNet + Whisper Small", fact_ar: "العربية: ClearSpeechNet + ClearSpeech ASR",
     hero_noisy: "الصوت المشوّش", hero_clean: "بعد ClearSpeechNet", d_vs: "نقطة مقارنةً بالأصلي",
     rep_detected: "تكرار في النص (هلوسة من نموذج التعرّف)", rep_retry: "إعادة: فُكّ الترميز مرة ثانية مع رفع درجة الحرارة تدريجيًا. النص المعروض هو نتيجة الإعادة.",
     rep_still: "الإعادة ما زالت تكرّر. لا تعتمد على هذا النص.", rep_none: "لم تكن الإعادة ممكنة.",
     rep_first: "المحاولة الأولى (المتكرّرة)", rep_badge: "إعادة",
-    reference_ph: "اكتب الكلام المنطوق لحساب WER و CER",
-    sec_ours: "مسارنا", sec_base: "المقارنات", base_note: "كلها يفرّغها Whisper Small مجمّد",
-    ours_note_en: "ClearSpeechNet ثم Whisper Small", ours_note_ar: "ClearSpeechNet ثم ClearSpeech ASR",
+    reference_ph: "اكتب الكلام المنطوق لتعرف عدد الكلمات الخاطئة في كل نسخة",
+    sec_ours: "مسارنا", sec_base: "المقارنات", base_note: "طرق تنظيف أخرى للمقارنة",
+    ours_note_en: "نظّفه وفرّغه ClearSpeech", ours_note_ar: "نظّفه وفرّغه ClearSpeech",
     d_better: "أخطاء كلمات أقل من الصوت الأصلي", d_worse: "أخطاء كلمات أكثر من الصوت الأصلي",
     d_same: "نفس معدل الخطأ مثل الصوت الأصلي", d_unit: "نقطة WER", play: "تشغيل", pause: "إيقاف مؤقت",
     err_network: "تعذّر الاتصال بخادم ClearSpeech. هل يعمل python -m src.api؟",
@@ -545,8 +545,7 @@ function versionCard(v, base, dir, featured) {
   const name = v.key === "original" ? t("v_original") : methodLabel(v.key);
   const colorVar = SERIES_VAR[v.key] || "--s1";
   const side = el("div", { class: "track-side" },
-    el("div", { class: "track-name" }, el("span", { class: "swatch" }), el("h3", { text: name })),
-    v.asr ? el("span", { class: "asr-tag", text: v.asr }) : null);
+    el("div", { class: "track-name" }, el("span", { class: "swatch" }), el("h3", { text: name })));
   if (v.wer != null) {
     const cls = v.key !== "original" && base?.wer != null ? (v.wer < base.wer ? "good" : v.wer > base.wer ? "bad" : "") : "";
     side.append(el("div", { class: "track-score" },
@@ -562,10 +561,7 @@ function versionCard(v, base, dir, featured) {
   const main = el("div", { class: "track-main" },
     wavePlayer(v.audio_url, colorVar, name),
     repetitionNote(v.repetition, dir),
-    el("p", { class: "transcript", dir, text: v.transcript || "—" }),
-    el("div", { class: "timing" },
-      el("span", { text: `${t("enh_time")} ${(v.enhancement_time_s ?? 0).toFixed(2)} ${t("seconds")}` }),
-      el("span", { text: `${t("asr_time")} ${v.asr_time_s == null ? "–" : v.asr_time_s.toFixed(2)} ${t("seconds")}` })));
+    el("p", { class: "transcript", dir, text: v.transcript || "—" }));
   if (v.alignment) main.append(el("div", { class: "align-label", text: t("alignment") }), renderAlignment(v.alignment, dir));
   return el("article", { class: `version${featured ? " featured" : ""}`, style: `--vc:var(${colorVar})` }, side, main);
 }
@@ -1012,11 +1008,11 @@ function renderHow() {
       fact(t("f_lang"), Object.values(L).map((v) => v.whisper_language).join(" / ")),
       fact(t("f_temp"), info.asr.decoding.temperature), fact(t("f_beam"), info.asr.decoding.beam_size),
       fact(t("f_device"), info.device.gpu || t("cpu")),
-      info.app_asr ? fact(t("f_ar_app"), info.app_asr.ours?.ar === "echo_ct"
-        ? `ClearSpeech ASR (whisper-large-v3-turbo @${(info.app_asr.echo_ct.revision || "").slice(0, 8)} + LoRA r${info.app_asr.echo_ct.lora_rank})`
+      info.app_asr ? fact(t("f_ar_app"), info.app_asr.ours?.ar === "clearspeech_asr"
+        ? `ClearSpeech ASR (whisper-large-v3-turbo @${(info.app_asr.clearspeech_asr.revision || "").slice(0, 8)} + LoRA r${info.app_asr.clearspeech_asr.lora_rank})`
         : `whisper-${info.asr.model_name}`) : null,
-      info.app_asr?.ours?.ar === "echo_ct" ? fact(t("f_window"), `${info.app_asr.echo_ct.window_s} s`) : null,
-      info.app_asr?.ours?.ar === "echo_ct" ? fact(t("f_mgb3"), "30.53% (base 45.95%)") : null)),
+      info.app_asr?.ours?.ar === "clearspeech_asr" ? fact(t("f_window"), `${info.app_asr.clearspeech_asr.window_s} s`) : null,
+      info.app_asr?.ours?.ar === "clearspeech_asr" ? fact(t("f_mgb3"), "30.53% (base 45.95%)") : null)),
     step(t("s6_t"), t("s6_p"), el("div", { class: "facts" },
       fact("EN", "NFKC · lower-case · punctuation · whitespace"),
       Object.entries(arNorm).map(([k, v]) => fact(`AR ${k.replaceAll("_", " ")}`, v ? t("on") : t("off"))))),
@@ -1035,9 +1031,6 @@ heroWave();
 (async () => {
   try {
     if (!info) info = await api("/api/info");
-    const cs = info.clearspeech_net || {};
-    if (cs.train_hours) $("#st-hours").textContent = `${Math.round(cs.train_hours)} h`;
-    if (cs.parameters) $("#st-params").textContent = `${(cs.parameters / 1e6).toFixed(2)} M`;
     for (const [key, box, check, desc] of [["clearspeech_net", "#use-cs", "#cs-check", "#cs-desc"]]) {
       const ok = !!info[key]?.available;
       $(box).disabled = !ok;

@@ -74,23 +74,23 @@ $PY -m src.experiment --languages en ar --parts test dev --methods clearspeech_n
 $PY -m src.report --run-name 2026-12-04_v2
 ```
 
-## 6. ECHO C-T (Arabic recognizer of the app; never re-trained or published here)
+## 6. ClearSpeech ASR (Arabic recognizer of the app; never re-trained or published here)
 
 ```bash
 $PY -m pip install "transformers==5.8.0" "peft==0.21.2" accelerate   # torch unchanged; see results/env/
-mkdir -p models/echo_ct && cp -r <ECHO folder>/adapter models/echo_ct/   # git-ignored: never commit or upload
+mkdir -p models/clearspeech_asr && cp -r <ClearSpeech ASR source folder>/adapter models/clearspeech_asr/   # git-ignored: never commit or upload
 # base model, pinned, cached outside OneDrive (about 1.6 GB, resumable):
 $PY -c "from huggingface_hub import snapshot_download as s; s('openai/whisper-large-v3-turbo', revision='41f01f3fe87f28c78e2fbf8b568835947dd65ed9', cache_dir='C:/ClearSpeechData/hf_cache')"
-$PY -m pytest -q tests/test_echo_ct.py
+$PY -m pytest -q tests/test_clearspeech_asr.py
 ```
 
-The result tables are NOT re-run with ECHO C-T: `src.experiment` keeps Whisper Small for both languages.
+The result tables are NOT re-run with ClearSpeech ASR: `src.experiment` keeps Whisper Small for both languages.
 ClearSpeechNet v1-v3 are archived (`archive/README.md`); the default method list is the final setup, so the
 Phase 1 script names its methods explicitly.
 
 ## 7. Demos
 
 ```bash
-$PY -m src.api        # web app (frontend/): baselines -> Whisper Small; ours = ClearSpeechNet v4 + Whisper Small (EN) / ECHO C-T (AR)
+$PY -m src.api        # web app (frontend/): baselines -> Whisper Small; ours = ClearSpeechNet v4 + Whisper Small (EN) / ClearSpeech ASR (AR)
 $PY -m src.app        # Gradio demo, same routing
 ```

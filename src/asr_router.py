@@ -2,8 +2,8 @@
 
 Baselines (Original, spectral gating, DeepFilterNet2) -> Whisper Small (frozen) in both languages, the
 recognizer every result table was measured with.
-Ours (ClearSpeechNet) -> English: Whisper Small; Arabic: ECHO C-T (Whisper Large-v3 Turbo + our Egyptian
-Arabic LoRA adapter). So in Arabic, "ours" is a full pipeline (ClearSpeechNet + ECHO C-T) and its gain over
+Ours (ClearSpeechNet) -> English: Whisper Small; Arabic: ClearSpeech ASR (Whisper Large-v3 Turbo + our Egyptian
+Arabic LoRA adapter). So in Arabic, "ours" is a full pipeline (ClearSpeechNet + ClearSpeech ASR) and its gain over
 the baselines mixes two effects: enhancement and a different recognizer.
 
 Each backend is built lazily, the first time it is requested. The GPU has 4 GB, so when ``exclusive_gpu``
@@ -66,7 +66,7 @@ class LanguageRoutedTranscriber:
         if torch.cuda.is_available():
             torch.cuda.empty_cache()
 
-    # same interface as WhisperTranscriber / EchoCTTranscriber, plus ``role``
+    # same interface as WhisperTranscriber / ClearSpeechASRTranscriber, plus ``role``
     def transcribe_array(self, audio: np.ndarray, audio_path: str = "<array>", language: str | None = None,
                          role: str = "baseline", overrides: dict | None = None):
         backend = self.get(language or "en", role)
@@ -99,7 +99,7 @@ class LanguageRoutedTranscriber:
         model = self.loaded.get(key)
         if model is not None:
             return getattr(model, "window_s", None)
-        return 30.0 if key == "echo_ct" else None
+        return 30.0 if key == "clearspeech_asr" else None
 
     def describe(self) -> dict:
         return {k: (m.describe() if hasattr(m, "describe") else str(m)) for k, m in self.loaded.items()}
@@ -109,25 +109,25 @@ def app_routes(cfg: dict) -> dict[str, dict[str, str]]:
     """routes[role][language] -> backend name, from ``app_asr`` in the config."""
     a = cfg.get("app_asr", {})
     base = a.get("baselines", "whisper_small")
-    ours = {"en": "whisper_small", "ar": "echo_ct", **a.get("ours", {})}
+    ours = {"en": "whisper_small", "ar": "clearspeech_asr", **a.get("ours", {})}
     return {"baseline": {"en": base, "ar": base}, "ours": ours}
 
 
 def build_app_transcriber(cfg: dict) -> LanguageRoutedTranscriber:
-    """Baselines -> Whisper Small; ours -> Whisper Small (EN) / ECHO C-T (AR), as set in the config."""
-    from .echo_ct import EchoCTTranscriber, adapter_available
+    """Baselines -> Whisper Small; ours -> Whisper Small (EN) / ClearSpeech ASR (AR), as set in the config."""
+    from .clearspeech_asr import ClearSpeechASRTranscriber, adapter_available
     from .experiment import build_transcriber
 
     routes = app_routes(cfg)
     needed = {b for r in routes.values() for b in r.values()}
     factories: dict[str, Callable[[], object]] = {"whisper_small": lambda: build_transcriber(cfg)}
-    if "echo_ct" in needed:
-        e = cfg.get("echo_ct", {})
-        adapter = Path(e.get("adapter_dir", "models/echo_ct/adapter"))
+    if "clearspeech_asr" in needed:
+        e = cfg.get("clearspeech_asr", {})
+        adapter = Path(e.get("adapter_dir", "models/clearspeech_asr/adapter"))
         adapter = adapter if adapter.is_absolute() else ROOT / adapter
         if not adapter_available(adapter):
-            raise FileNotFoundError(f"ECHO C-T adapter missing in {adapter}: Arabic 'ours' needs it in the app")
-        factories["echo_ct"] = lambda: EchoCTTranscriber(adapter_dir=adapter, base=e.get("base_model"),
+            raise FileNotFoundError(f"ClearSpeech ASR adapter missing in {adapter}: Arabic 'ours' needs it in the app")
+        factories["clearspeech_asr"] = lambda: ClearSpeechASRTranscriber(adapter_dir=adapter, base=e.get("base_model"),
                                                          revision=e.get("revision"), device=e.get("device", "auto"),
                                                          cache_dir=e.get("cache_dir"))
     return LanguageRoutedTranscriber(factories, exclusive_gpu=cfg.get("app_asr", {}).get("exclusive_gpu", True),

@@ -68,12 +68,12 @@ app_asr:                               # recognizers in the web app / demo (resu
   baselines: whisper_small             # Original, spectral gating, DeepFilterNet2: frozen Whisper Small, both languages
   ours:                                # ClearSpeechNet (ours) = our enhancer + our recognizer
     en: whisper_small
-    ar: echo_ct                        # ECHO C-T (section echo_ct)
+    ar: clearspeech_asr                # ClearSpeech ASR (section clearspeech_asr)
   exclusive_gpu: true                  # 4 GB GPU: only one recognizer loaded at a time
-echo_ct:                               # our Egyptian Arabic model; loaded exactly as ECHO's transcribe.py
+clearspeech_asr:                       # our Egyptian Arabic model; loaded exactly as its original transcribe.py
   base_model: openai/whisper-large-v3-turbo
   revision: 41f01f3fe87f28c78e2fbf8b568835947dd65ed9
-  adapter_dir: models/echo_ct/adapter  # LoRA rank 16; git-ignored, never published (adapter README)
+  adapter_dir: models/clearspeech_asr/adapter  # LoRA rank 16; git-ignored, never published (adapter README)
   cache_dir: null                      # null = $CLEARSPEECH_DATA_DIR/hf_cache when set, else HF default
   device: auto
   window_s: 30                         # one 30 s window; longer Arabic audio is cut off (UI warns)
