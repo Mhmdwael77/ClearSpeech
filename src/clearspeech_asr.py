@@ -167,6 +167,12 @@ class ClearSpeechASRTranscriber:
         if torch.cuda.is_available():
             torch.cuda.empty_cache()
 
+    def checkpoint_info(self) -> dict:
+        """Same keys as WhisperTranscriber.checkpoint_info (used by src.experiment rows)."""
+        return {"checkpoint": f"clearspeech_asr:{self.adapter_dir.name}",
+                "checkpoint_url": f"{self.base}@{self.revision} + {self.adapter_dir.as_posix()}",
+                "checkpoint_sha256": ""}
+
     def describe(self) -> dict:
         import peft
         import transformers
