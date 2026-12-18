@@ -1,0 +1,16 @@
+.git
+.venv
+**/__pycache__
+**/.ipynb_checkpoints
+archive
+frontend
+notebooks
+logs
+tests
+data
+outputs
+models/clearspeech_asr
+results/experiments/2026-12-17_clearspeech_asr_noise
+results/experiments/pilot
+*.log
+.env
