@@ -3,14 +3,16 @@ FROM python:3.11-slim
 ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1 PYTHONIOENCODING=utf-8 \
     OMP_NUM_THREADS=4 MKL_NUM_THREADS=4 MPLBACKEND=Agg
 
-RUN apt-get update && apt-get install -y --no-install-recommends ffmpeg libsndfile1 \
+RUN apt-get update && apt-get install -y --no-install-recommends libsndfile1 \
     && rm -rf /var/lib/apt/lists/*
 
 WORKDIR /app
 
 COPY docker/requirements-docker.txt .
 RUN pip install --no-cache-dir torch==2.14.0 --index-url https://download.pytorch.org/whl/cpu \
-    && pip install --no-cache-dir -r requirements-docker.txt
+    && pip install --no-cache-dir -r requirements-docker.txt \
+    && pip uninstall -y triton \
+    && find /usr/local/lib/python3.11 -name "__pycache__" -type d -prune -exec rm -rf {} +
 
 RUN python -c "import whisper; whisper.load_model('small', device='cpu', download_root='/app/models/whisper')"
 
