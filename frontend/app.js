@@ -267,12 +267,13 @@ $("#theme").addEventListener("click", () => {
 });
 matchMedia("(prefers-color-scheme: dark)").addEventListener("change", () => { if (report) renderChart(); redrawPlayers(); });
 
-const PAGES = ["try", "results", "how"];
+// Only the "Try it" page is shown; the Results and How-it-works pages stay in the markup but are not linked.
+const PAGES = ["try"];
 function route() {
-  const page = PAGES.includes(location.hash.slice(1)) ? location.hash.slice(1) : "try";
-  for (const p of PAGES) {
-    $(`#page-${p}`).hidden = p !== page;
-    $(`#tab-${p}`).setAttribute("aria-selected", String(p === page));
+  const page = "try";
+  for (const p of ["try", "results", "how"]) {
+    const sec = $(`#page-${p}`);
+    if (sec) sec.hidden = p !== page;
   }
   if (page === "results" && !runsLoaded) loadRuns();
   if (page === "how" && !info) loadInfo();
