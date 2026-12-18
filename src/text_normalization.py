@@ -40,15 +40,12 @@ def normalize_english(text: str, remove_punctuation: bool = True) -> str:
     return _WHITESPACE.sub(" ", text).strip()
 
 
-# Backwards-compatible name used by the stage-1 baseline.
 normalize_basic = normalize_english
 
 TATWEEL = "ـ"
 _DIACRITIC_RANGES = "ً-ٰٟۖ-ۭ"
 _AR_DIACRITICS = re.compile(f"[{_DIACRITIC_RANGES}]")
 _AR_DIGITS = str.maketrans("٠١٢٣٤٥٦٧٨٩۰۱۲۳۴۵۶۷۸۹", "01234567890123456789")
-# Punctuation = anything that is not a word char, whitespace or an Arabic diacritic
-# (diacritics are combining marks, not matched by \w, and must survive when kept).
 _AR_PUNCT = re.compile(f"[^\\w\\s{_DIACRITIC_RANGES}]|_")
 _ALEF_VARIANTS = str.maketrans({"أ": "ا", "إ": "ا", "آ": "ا", "ٱ": "ا"})
 

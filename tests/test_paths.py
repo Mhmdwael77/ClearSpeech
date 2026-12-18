@@ -11,8 +11,8 @@ def test_resolve_data_path(monkeypatch):
     assert resolve_data_path("data/eval_v2/a.flac") == "D:/store/eval_v2/a.flac"
     assert resolve_data_path(r"data\mixtures\x.wav") == "D:/store/mixtures/x.wav"
     assert resolve_data_path(Path("data/x.csv")) == Path("D:/store/x.csv")
-    assert resolve_data_path("configs/tuned/v2/a.json") == "configs/tuned/v2/a.json"   # not data
-    assert resolve_data_path("database/a") == "database/a"                              # prefix only
-    assert resolve_data_path("C:/abs/data/a") == "C:/abs/data/a"                        # absolute
+    assert resolve_data_path("configs/tuned/v2/a.json") == "configs/tuned/v2/a.json"
+    assert resolve_data_path("database/a") == "database/a"
+    assert resolve_data_path("C:/abs/data/a") == "C:/abs/data/a"
     cfg = resolve_tree({"paths": {"m": "data/manifests/v2", "r": "results"}, "g": [0.2, "data/x"], "n": None})
     assert cfg == {"paths": {"m": "D:/store/manifests/v2", "r": "results"}, "g": [0.2, "D:/store/x"], "n": None}

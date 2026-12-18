@@ -16,10 +16,10 @@ import numpy as np
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
-from src.config import load_config, manifest_path, mixture_manifest_path, noise_manifest_path  # noqa: E402
-from src.dataset import read_manifest  # noqa: E402
-from src.mixing import generate_mixtures, write_mixture_manifest  # noqa: E402
-from src.noise import read_noise_manifest  # noqa: E402
+from src.config import load_config, manifest_path, mixture_manifest_path, noise_manifest_path
+from src.dataset import read_manifest
+from src.mixing import generate_mixtures, write_mixture_manifest
+from src.noise import read_noise_manifest
 
 
 def main(argv=None) -> int:

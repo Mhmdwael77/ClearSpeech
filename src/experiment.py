@@ -39,7 +39,6 @@ logger = logging.getLogger("clearspeech.experiment")
 SR = 16_000
 
 
-# ----------------------------------------------------------------------------- helpers
 def build_transcriber(cfg: dict) -> WhisperTranscriber:
     a = cfg["asr"]
     dec = dict(a["decoding"])
@@ -86,7 +85,6 @@ def _key(row: dict) -> tuple:
     return (row["method_label"], row["mixture_id"])
 
 
-# ----------------------------------------------------------------------------- core
 def run_language_part(cfg: dict, language: str, part: str, methods: list[str], transcriber: WhisperTranscriber,
                       enhancers: dict | None = None, conditions: list[str] | None = None,
                       sg_params: dict | None = None, method_label: str | None = None,
@@ -101,7 +99,7 @@ def run_language_part(cfg: dict, language: str, part: str, methods: list[str], t
     mixtures = read_mixture_manifest(mixture_manifest_path(cfg, language, part))
     if conditions:
         mixtures = [m for m in mixtures if m["condition"] in conditions]
-    if max_utterances is not None:  # quick pilots/tests: first N utterances (manifest order)
+    if max_utterances is not None:
         keep = list(dict.fromkeys(m["utterance_id"] for m in mixtures))[:max_utterances]
         mixtures = [m for m in mixtures if m["utterance_id"] in set(keep)]
     enhancers = enhancers if enhancers is not None else {}
@@ -122,7 +120,7 @@ def run_language_part(cfg: dict, language: str, part: str, methods: list[str], t
                                   else load_clearspeech_net_params(cfg, language, part, method))
         if method not in enhancers or method == "spectral_gating" or ours:
             if ours and method in enhancers:
-                enhancers[method].mask_floor = float(params["mask_floor"])  # reuse loaded model
+                enhancers[method].mask_floor = float(params["mask_floor"])
             else:
                 enhancers[method] = build_enhancer(method, cfg["enhancement"],
                                                    spectral_gating_params=params if method == "spectral_gating" else None,
@@ -226,7 +224,7 @@ def main(argv=None) -> int:
             done = {_key(r) for r in previous if r.get("status") == "ok"}
             previous = [r for r in previous if r.get("status") == "ok"]
             rows: list[dict] = []
-            for method in methods:  # save after every method: long runs lose at most one method on a crash
+            for method in methods:
                 rows += run_language_part(cfg, language, part, [method], transcriber, enhancers=enhancers,
                                           audio_out=None if a.no_save_audio else Path(cfg["paths"]["enhanced"]) / run_name,
                                           done=done)

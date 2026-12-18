@@ -49,7 +49,7 @@ def test_transcribe_without_reference_has_no_metrics(client):
     body = r.json()
     assert [v["key"] for v in body["versions"]] == ["original", "spectral_gating", "deepfilternet2"]
     assert not body["has_reference"] and all("wer" not in v for v in body["versions"])
-    for v in body["versions"]:  # every version's audio is served
+    for v in body["versions"]:
         a = client.get(v["audio_url"])
         assert a.status_code == 200 and len(a.content) > 1000
 
@@ -132,5 +132,5 @@ def test_language_warnings():
     w = language_warnings("en", det_ar, "ذهب الطالب إلى المكتبة")
     assert {x["code"] for x in w} == {"language_mismatch", "reference_script"}
     assert language_warnings("ar", det_ar, "ذهب الطالب") == []
-    assert language_warnings("ar", {"language": "en", "probability": 0.3}, "") == []  # low confidence: no warning
+    assert language_warnings("ar", {"language": "en", "probability": 0.3}, "") == []
     assert language_warnings("ar", None, "hello world")[0]["found"] == "latin"

@@ -13,9 +13,7 @@ import numpy as np
 import soundfile as sf
 
 TARGET_SAMPLE_RATE = 16_000
-# WAV is the project format; FLAC (LibriSpeech) and MP3 (Common Voice) are accepted for raw corpora.
 SUPPORTED_EXTENSIONS = (".wav", ".flac", ".mp3", ".ogg")
-# One resampler everywhere (DeepFilterNet path and resampling-only control use the same one).
 RESAMPLE_TYPE = "soxr_hq"
 
 
@@ -50,7 +48,7 @@ def load_audio_with_sr(path: str | Path) -> tuple[np.ndarray, int]:
         )
     try:
         audio, sr = sf.read(str(path), dtype="float32", always_2d=True)
-    except Exception as exc:  # LibsndfileError / RuntimeError subclasses
+    except Exception as exc:
         raise AudioLoadError(f"Could not decode {path}: {exc}") from exc
     audio = audio.mean(axis=1)
     if audio.size == 0:

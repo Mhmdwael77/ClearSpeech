@@ -26,7 +26,6 @@ METHOD_LABELS = {"none": "No enhancement", "spectral_gating": "Spectral gating",
                  "deepfilternet2": "DeepFilterNet2", "resample_control": "Resample-only control",
                  "clearspeech_net": "ClearSpeechNet (ours)", "clearspeech_net_asr": "ClearSpeechNet-ASR (ours, v2)",
                  "clearspeech_net_v3": "ClearSpeechNet v3 (ours, 50 h)", "clearspeech_net_v4": "ClearSpeechNet v4 (ours, 50 h, ASR-aware)"}
-# Validated categorical palette (fixed order) + marker as secondary encoding.
 METHOD_STYLE = {"none": ("#2a78d6", "o"), "spectral_gating": ("#eb6834", "s"),
                 "deepfilternet2": ("#1baf7a", "^"), "resample_control": ("#eda100", "D"),
                 "clearspeech_net": ("#e87ba4", "v"), "clearspeech_net_asr": ("#008300", "P"),
@@ -89,7 +88,7 @@ def compare_to_noisy(df: pd.DataFrame, n_boot: int, conf: float, seed: int) -> p
                          "added_enhancement_time_s": s.enhancement_time_s.sum(),
                          "enhancement_rtf": s.enhancement_time_s.sum() / s.audio_duration_s.sum()})
     out = pd.DataFrame(rows)
-    if not out.empty:  # family = every method x condition comparison of this language/part
+    if not out.empty:
         out["p_holm"] = holm_adjust(out["p_two_sided"])
         out["significant_holm"] = out["p_holm"] < (1 - conf)
     return out
@@ -140,10 +139,6 @@ def _main_table_md(mt: pd.DataFrame) -> str:
     return "\n".join(lines)
 
 
-# ----------------------------------------------------------------------------- hallucinations / insertions
-# A-priori rule (fixed before looking at per-method results): an utterance transcript is flagged as a
-# hallucination when it contains a repetition loop (an n-gram, n = 1..4, repeated >= 4 times in a row)
-# OR it has a runaway insertion count (>= 10 insertions and >= 50% of the reference word count).
 LOOP_MIN_REPEATS, LOOP_MAX_N = 4, 4
 RUNAWAY_MIN_INS, RUNAWAY_MIN_FRAC = 10, 0.5
 
@@ -298,7 +293,7 @@ def plot_wer_vs_snr(summary: pd.DataFrame, title: str, path: Path) -> None:
         color, marker = METHOD_STYLE[method]
         y = s.wer.to_numpy() * 100
         err = np.vstack([y - s.wer_ci_low.to_numpy() * 100, s.wer_ci_high.to_numpy() * 100 - y])
-        xo = x + (i - 3.5) * 0.035  # slight dodge so CI bars do not overlap
+        xo = x + (i - 3.5) * 0.035
         ax.errorbar(xo, y, yerr=err, color=color, marker=marker, markersize=6, linewidth=2, capsize=3,
                     elinewidth=1, label=METHOD_LABELS[method], markeredgecolor="#fcfcfb", markeredgewidth=1)
     ax.set_xticks(x, ["Clean" if c == "clean" else c.replace("snr", "") + " dB" for c in conds])

@@ -45,13 +45,13 @@ import soundfile as sf
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
-from src.download import CACHE, disk_free_gb, hf_download, hf_file_size  # noqa: E402
+from src.download import CACHE, disk_free_gb, hf_download, hf_file_size
 
 LIBRI = ("openslr/librispeech_asr", "71cacbfb7e2354c4226d01e70d77d5fca3d04ba1")
 MASC = ("pain/MASC", "99bfbcb394b70e43d6f4ff21a9f61496808b3574")
 WHAM = ("nguyenvulebinh/wham", "32f5f99a4e1163ee3bc2d05e9b4789534a4ef4d6")
-from src.paths import data_root, resolve_data_path  # noqa: E402
-OUT = data_root() / "train_v2"  # data root is configurable (OneDrive)
+from src.paths import data_root, resolve_data_path
+OUT = data_root() / "train_v2"
 SR = 16000
 MUSIC_WORDS = ("موسيقى", "موسيقي", "اغنيه", "اغنية", "أغنية", "غناء", "يغني", "[music]", "♪", "music", "تصفيق")
 _AR = re.compile(r"[ء-ي]")
@@ -83,7 +83,6 @@ def drop_cache(paths: list[Path]) -> None:
     log(f"[disk] removed {freed / 1e9:.2f} GB of download cache")
 
 
-# ----------------------------------------------------------------------------- shared helpers
 def hashed_fraction(key: str, seed: int) -> float:
     """Deterministic pseudo-random number in [0, 1) for a key (speaker / recording) - order independent."""
     import zlib
@@ -120,8 +119,7 @@ def save_state(path: Path, state: dict) -> None:
     tmp.replace(path)
 
 
-# ----------------------------------------------------------------------------- LibriSpeech
-LIBRI_SPEAKERS = 251  # official train-clean-100 speaker count (verified against the data at the end)
+LIBRI_SPEAKERS = 251
 
 
 def librispeech(target_h: float, val_fraction: float, seed: int) -> None:
@@ -140,7 +138,7 @@ def librispeech(target_h: float, val_fraction: float, seed: int) -> None:
                    if s.rfilename.startswith("clean/train.100/"))
     n_val = round(LIBRI_SPEAKERS * val_fraction)
     quota_s = target_h * 3600 / (LIBRI_SPEAKERS - n_val)
-    is_val = lambda spk: hashed_fraction(spk, seed) < val_fraction  # noqa: E731
+    is_val = lambda spk: hashed_fraction(spk, seed) < val_fraction
     log(f"[librispeech] per-speaker quota {quota_s / 60:.1f} min; val = speakers with hash < {val_fraction}")
     for f in files:
         if f in st["processed"]:
@@ -157,13 +155,13 @@ def librispeech(target_h: float, val_fraction: float, seed: int) -> None:
                 if not 1.0 <= dur <= 20.0:
                     continue
                 val = is_val(spk)
-                cap = 6 * 60.0 if val else quota_s  # val speakers: ~6 min each
+                cap = 6 * 60.0 if val else quota_s
                 if st["used_s"].get(spk, 0.0) >= cap:
                     continue
                 d = root / spk / str(r["chapter_id"])
                 d.mkdir(parents=True, exist_ok=True)
                 dst = d / f"{r['id']}.flac"
-                dst.write_bytes(data)  # FLAC bytes as stored, no re-encoding
+                dst.write_bytes(data)
                 st["used_s"][spk] = st["used_s"].get(spk, 0.0) + dur
                 st["rows"].append({"id": r["id"], "speaker_id": spk, "chapter_id": str(r["chapter_id"]),
                                    "text": r["text"], "dur": dur, "part": "val" if val else "train", "path": dst.as_posix()})
@@ -187,7 +185,6 @@ def librispeech(target_h: float, val_fraction: float, seed: int) -> None:
     log(f"[librispeech] train {len(spk_tr)} speakers / val {len(spk_va)} speakers written")
 
 
-# ----------------------------------------------------------------------------- WHAM!
 def wham(val_fraction: float, seed: int, max_shards: int) -> None:
     """Shard by shard with cache deletion; train/val split by ORIGINAL RECORDING (hash), max_shards for disk."""
     import pyarrow.parquet as pq
@@ -208,7 +205,7 @@ def wham(val_fraction: float, seed: int, max_shards: int) -> None:
             continue
         ensure_space(hf_file_size(WHAM[0], f, WHAM[1]) / 1e9 + 0.6, f"WHAM {f}")
         p = hf_download(WHAM[0], f, WHAM[1], log=log)
-        import soxr  # light resampler (librosa + numba cost ~0.5 GB RAM here)
+        import soxr
         for batch in pq.ParquetFile(p, pre_buffer=False).iter_batches(batch_size=16, columns=["utterance_id", "noise_file", "audio"]):
             for r in batch.to_pylist():
                 audio, sr = sf.read(io.BytesIO(r["audio"]["bytes"]), dtype="float32", always_2d=True)
@@ -237,7 +234,6 @@ def wham(val_fraction: float, seed: int, max_shards: int) -> None:
     log(f"[wham] {len(clips)} clips from {len(recs)} recordings")
 
 
-# ----------------------------------------------------------------------------- MASC
 def masc_filter(row: dict) -> str | None:
     """Return the rejection reason, or None if the clip passes (rules in the module docstring)."""
     text = str(row["text"] or "").strip()
@@ -350,7 +346,6 @@ def masc(target_h: float, val_h: float, per_video: int) -> None:
         "clips": out_rows}, ensure_ascii=False), encoding="utf-8")
 
 
-# ----------------------------------------------------------------------------- manifests + audit
 def manifests() -> dict:
     """Write data/manifests/v2/train_speech_{train,val}.csv, noise_train.csv and train_audit.json."""
     from src.config import load_config, noise_manifest_path
@@ -365,7 +360,6 @@ def manifests() -> dict:
     wh = json.loads((OUT / "wham" / "DONE.json").read_text(encoding="utf-8"))
     audit: dict = {"sources": {"librispeech": ls["source"], "masc": ms["source"], "wham": wh["source"]}}
 
-    # English: speakers vs. every speaker of the official dev/test partitions we hold
     eval_spk = set()
     for root in (Path(cfg["languages"]["en"]["source_root"]), Path(resolve_data_path("data/samples/LibriSpeech"))):
         for split in ("dev-clean", "test-clean"):
@@ -378,7 +372,6 @@ def manifests() -> dict:
     audit["en_speaker_overlap_with_eval"] = sorted((en_tr_spk | en_va_spk) & eval_spk)
     audit["en_train_val_speaker_overlap"] = sorted(en_tr_spk & en_va_spk)
 
-    # Arabic: MASC sentences vs. every FLEURS dev/test sentence (strong normalisation: MASC text is pre-normalised)
     norm = ArabicNormalizer(normalize_alef=True, normalize_alef_maqsura=True, normalize_taa_marbuta=True)
     fleurs = set()
     for split in ("dev", "test"):
@@ -413,7 +406,6 @@ def manifests() -> dict:
     for part, us in utts.items():
         write_manifest(us, mdir / f"train_speech_{part}.csv")
 
-    # Noise: WHAM! (split by recording) + the v1 MUSAN training noise
     noises = [NoiseFile(Path(c["utterance_id"]).stem, "wham_restaurant", "wham", c["part"], f"wham/{Path(c['path']).name}",
                         c["path"], c["dur"], SR, "CC BY-NC 4.0 (research use only)") for c in wh["clips"]]
     musan_tr = read_noise_manifest(resolve_data_path("data/manifests/noise_train.csv"))
@@ -421,7 +413,7 @@ def manifests() -> dict:
     with ThreadPoolExecutor(8) as ex:
         bad_noise = {n.path for n, ok in zip(noises, ex.map(lambda n: audio_ok(resolve_data_path(n.path)), noises)) if not ok}
     noises = [n for n in noises if n.path not in bad_noise]
-    audit["corrupt_files_dropped"] = sorted(bad_speech | bad_noise)  # unreadable / truncated audio, excluded
+    audit["corrupt_files_dropped"] = sorted(bad_speech | bad_noise)
     write_noise_manifest(noises, mdir / "noise_train.csv")
     eval_noise = {n.rel_path for n in read_noise_manifest(noise_manifest_path(cfg))}
     rec_part = defaultdict(set)
@@ -430,7 +422,7 @@ def manifests() -> dict:
     audit["noise_overlap_with_eval"] = sorted({n.rel_path for n in noises} & eval_noise)
     audit["wham_recordings_in_both_train_and_val"] = sorted(r for r, p in rec_part.items() if len(p) > 1)
 
-    hours = lambda xs: round(sum(x.duration_s for x in xs) / 3600, 2)  # noqa: E731
+    hours = lambda xs: round(sum(x.duration_s for x in xs) / 3600, 2)
     audit["hours"] = {f"{lang}_{part}": hours([u for u in utts[part] if u.language == lang])
                       for part in ("train", "val") for lang in ("en", "ar")}
     audit["noise_hours"] = {p: round(sum(n.duration_s for n in noises if n.part == p) / 3600, 2) for p in ("train", "train_val")}

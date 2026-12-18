@@ -34,12 +34,12 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 os.chdir(ROOT)
 
-from src.audio_io import load_audio  # noqa: E402
-from src.config import load_config  # noqa: E402
-from src.enhancement.clearspeech_net import ClearSpeechNetEnhancer  # noqa: E402
-from src.evaluation import score_utterance  # noqa: E402
-from src.text_normalization import get_normalizer  # noqa: E402
-from src.whisper_baseline import DecodingConfig, WhisperTranscriber  # noqa: E402
+from src.audio_io import load_audio
+from src.config import load_config
+from src.enhancement.clearspeech_net import ClearSpeechNetEnhancer
+from src.evaluation import score_utterance
+from src.text_normalization import get_normalizer
+from src.whisper_baseline import DecodingConfig, WhisperTranscriber
 
 SEED = 0
 SR = 16_000
@@ -59,7 +59,7 @@ def set_seed() -> None:
     random.seed(SEED)
     np.random.seed(SEED)
     torch.manual_seed(SEED)
-    torch.set_num_threads(4)  # same thread count on every machine -> same float sums
+    torch.set_num_threads(4)
     torch.use_deterministic_algorithms(True, warn_only=True)
 
 
@@ -73,7 +73,6 @@ def corpus(df: pd.DataFrame) -> pd.Series:
     })
 
 
-# ----------------------------------------------------------------------------- 1. live evaluation
 def live_evaluation(cfg: dict, n_utts: int) -> pd.DataFrame:
     banner("1. Loading the saved models (CPU, no training)")
     dec = dict(cfg["asr"]["decoding"], language="en")
@@ -135,7 +134,6 @@ def live_evaluation(cfg: dict, n_utts: int) -> pd.DataFrame:
     return df
 
 
-# ----------------------------------------------------------------------------- 2. full recorded results
 def recorded_results() -> None:
     banner("3. Full TEST results recorded in the report (200 utterances per language, GPU run)")
     for lang in ("en", "ar"):
@@ -152,7 +150,6 @@ def recorded_results() -> None:
             print(pd.read_csv(tc).to_string(index=False))
 
 
-# ----------------------------------------------------------------------------- 3. training curves
 def training_curves() -> None:
     banner("4. Training curves - ClearSpeechNet v4 (ASR-aware fine-tuning of v3, 20 epochs)")
     h = pd.read_csv(HISTORY)
@@ -178,7 +175,6 @@ def training_curves() -> None:
     print(f"  Figure saved: outputs/training_curves_clearspeech_net_v4.png")
 
 
-# ----------------------------------------------------------------------------- 4. error analysis
 def error_analysis(df: pd.DataFrame) -> None:
     banner("5. Error analysis")
     print("  a) Error types in the live run (S = substitutions, D = deletions, I = insertions):")

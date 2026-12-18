@@ -1,13 +1,9 @@
-# environment
 .venv/
 __pycache__/
 *.pyc
 .ipynb_checkpoints/
-# large / regenerable artefacts (rebuilt by the scripts; see README "Reproduce")
 data/
 models/**/*.pt
 
-# ClearSpeech ASR LoRA adapter: its README forbids publishing or uploading it. Never commit.
 models/clearspeech_asr/
-# archived ClearSpeechNet checkpoints (v1-v3): kept on disk, never committed, like models/**/*.pt
 archive/**/*.pt

@@ -34,16 +34,16 @@ import torch
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
-from src.config import load_config  # noqa: E402
-from src.dataset import read_manifest  # noqa: E402
-from src.noise import read_noise_manifest  # noqa: E402
+from src.config import load_config
+from src.dataset import read_manifest
+from src.noise import read_noise_manifest
 
 _spec = importlib.util.spec_from_file_location("_v1", ROOT / "scripts" / "train_clearspeech_asr_noise.py")
 _v1 = importlib.util.module_from_spec(_spec)
 _spec.loader.exec_module(_v1)
-NoisyArabic, read_mono = _v1.NoisyArabic, _v1.read_mono  # same on-the-fly mixing as noise_v1
+NoisyArabic, read_mono = _v1.NoisyArabic, _v1.read_mono
 
-SR, HOP = 16000, 320  # Whisper encoder: one output frame per 20 ms
+SR, HOP = 16000, 320
 ENCODER_TARGETS = r"model\.encoder\.layers\.\d+\.(self_attn\.(q_proj|k_proj|v_proj|out_proj)|fc1|fc2)"
 
 
@@ -124,9 +124,8 @@ def main(argv=None) -> int:
     val_utts = [val_all[i] for i in sorted(vrng.choice(len(val_all), size=min(a.val_utts, len(val_all)), replace=False))]
 
     fe = WhisperProcessor.from_pretrained(e["base_model"], revision=e["revision"], cache_dir=cache).feature_extractor
-    extract = lambda x: fe(x, sampling_rate=SR, return_tensors="np").input_features[0].astype(np.float16)  # noqa: E731
+    extract = lambda x: fe(x, sampling_rate=SR, return_tensors="np").input_features[0].astype(np.float16)
 
-    # teacher weights = exactly what the app runs: base fp16 + current adapter, merged
     base = WhisperForConditionalGeneration.from_pretrained(e["base_model"], revision=e["revision"],
                                                            torch_dtype=torch.float16, cache_dir=cache)
     merged = PeftModel.from_pretrained(base, str(adapter)).merge_and_unload()
@@ -139,7 +138,7 @@ def main(argv=None) -> int:
     for n, prm in model.named_parameters():
         if "lora_" in n:
             prm.data = prm.data.float()
-            assert ".encoder." in n, n  # nothing in the decoder may change
+            assert ".encoder." in n, n
     device = "cuda"
     model.to(device)
     model.base_model.model.gradient_checkpointing_enable(gradient_checkpointing_kwargs={"use_reentrant": False})

@@ -73,14 +73,14 @@ class DiskMixtureSampler:
             path, frames = items[j]
             try:
                 clean = self._crop(path, frames, self.seg, loop=False)
-            except Exception as exc:  # unreadable speech file: drop it (logged once) and draw again
+            except Exception as exc:
                 print(f"[sampler] dropping unreadable speech file {path}: {exc}", flush=True)
                 items.pop(j)
                 continue
             ps = float(np.mean(clean ** 2))
             if ps > 1e-7:
                 break
-        while True:  # an unreadable noise file is dropped (logged once) instead of killing a long run
+        while True:
             i = int(self.rng.integers(0, len(self.noise)))
             npath, nframes = self.noise[i]
             try:
@@ -178,7 +178,7 @@ def train_v2(cfg: dict, section: str, log=print) -> Path:
     torch.manual_seed(seed)
 
     files = file_lists(cfg, tc)
-    count = lambda d: {k: len(v) for k, v in d.items()}  # noqa: E731
+    count = lambda d: {k: len(v) for k, v in d.items()}
     log(f"speech files: train {count(files['speech_train'])}, val {count(files['speech_val'])}; "
         f"noise files: {len(files['noise_train'])} train / {len(files['noise_val'])} val")
     val_noisy, val_clean = DiskMixtureSampler(files["speech_val"], files["noise_val"], tc, seed + 1).batch(tc["val_samples"])
@@ -206,12 +206,10 @@ def train_v2(cfg: dict, section: str, log=print) -> Path:
     history, best, start_epoch, elapsed0 = [], float("inf"), 1, 0.0
 
     last = out_dir / "last.pt"
-    if last.is_file():  # ---- resume
+    if last.is_file():
         ck = torch.load(last, map_location=device, weights_only=False)
         model.load_state_dict(ck["state_dict"])
         opt.load_state_dict(ck["optimizer"])
-        # keep the schedule's progress but apply the CURRENT length, so a run can be extended
-        # (more epochs / a longer budget) without OneCycleLR overrunning its old total
         total, phases = sched.total_steps, sched._schedule_phases
         sched.load_state_dict(ck["scheduler"])
         sched.total_steps, sched._schedule_phases = total, phases
@@ -270,7 +268,7 @@ def train_v2(cfg: dict, section: str, log=print) -> Path:
             torch.save({**base, "optimizer": opt.state_dict(), "scheduler": sched.state_dict(),
                         "scaler": scaler.state_dict(), "sampler_rng": sampler.rng.bit_generator.state,
                         "history": history, "best": best}, last.with_suffix(".tmp"))
-            last.with_suffix(".tmp").replace(last)  # atomic: a crash never leaves a half-written last.pt
+            last.with_suffix(".tmp").replace(last)
             wd = f"  whisper {m['val_whisper_distance']:.4f}" if "val_whisper_distance" in m else ""
             log(f"epoch {epoch:3d}  train {row['train_loss']:.4f}  val {m['val_loss']:.4f}{wd}  "
                 f"SI-SDR {m['val_si_sdr_in_db']:.2f} -> {m['val_si_sdr_out_db']:.2f} dB "

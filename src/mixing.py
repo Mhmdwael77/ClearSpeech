@@ -93,7 +93,7 @@ class MixtureRecord:
     utterance_id: str
     speaker_id: str
     reference_text: str
-    condition: str              # clean | snr20 | snr10 | snr0
+    condition: str
     snr_db: float | None
     clean_path: str
     mixture_path: str

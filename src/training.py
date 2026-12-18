@@ -110,12 +110,12 @@ def evaluate(model: ClearSpeechNet, val_noisy: torch.Tensor, val_clean: torch.Te
         y, mask, spec = model(x)
         losses.append(float(compressed_spectral_loss(spec * mask, model.stft(s))) * len(x))
         if asr_loss is not None:
-            for j in range(0, len(x), 8):  # small chunks: Whisper encoder memory
+            for j in range(0, len(x), 8):
                 asr.append(float(asr_loss(y[j:j + 8], s[j:j + 8])) * len(y[j:j + 8]))
         sdr_in.append(si_sdr(x, s).cpu())
         sdr_out.append(si_sdr(y, s).cpu())
     sdr_in, sdr_out = torch.cat(sdr_in), torch.cat(sdr_out)
-    finite = torch.isfinite(sdr_in) & torch.isfinite(sdr_out) & (sdr_in < 60)  # skip clean-only items
+    finite = torch.isfinite(sdr_in) & torch.isfinite(sdr_out) & (sdr_in < 60)
     model.train()
     extra = {"val_asr_loss": sum(asr) / len(val_noisy)} if asr_loss is not None else {}
     return {**extra, "val_loss": sum(losses) / len(val_noisy),
@@ -140,7 +140,7 @@ def train(cfg: dict, log=print, asr_aware: bool = False) -> Path:
     pools = load_pools(cfg)
     train_sampler = MixtureSampler(pools["speech_train"], pools["noise_train"], tc, seed)
     val_sampler = MixtureSampler(pools["speech_val"], pools["noise_val"], tc, seed + 1)
-    val_noisy, val_clean = val_sampler.batch(tc["val_samples"])  # fixed validation set
+    val_noisy, val_clean = val_sampler.batch(tc["val_samples"])
     log(f"Train utterances: { {k: len(v) for k, v in pools['speech_train'].items()} }, "
         f"val utterances: { {k: len(v) for k, v in pools['speech_val'].items()} }, "
         f"noise files: {len(pools['noise_train'])} train / {len(pools['noise_val'])} val")

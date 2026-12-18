@@ -41,7 +41,6 @@ ROOT = Path(__file__).resolve().parents[1]
 FRONTEND_DIR = ROOT / "frontend"
 MAX_UPLOAD_BYTES = 50 * 1024 * 1024
 MAX_JOBS_KEPT = 30
-# "clearspeech_net" is THE ClearSpeechNet of the app (config app_clearspeech_net = v4); v1-v3 are archived.
 VERSION_KEYS = {"Original": "original", "Spectral gating": "spectral_gating", "DeepFilterNet2": "deepfilternet2",
                 "ClearSpeechNet (ours)": "clearspeech_net"}
 _JOB_RE = re.compile(r"^[0-9a-f]{32}$")
@@ -103,14 +102,13 @@ def create_app(cfg: dict | None = None, transcriber=None, enhancer_factory: Call
     jobs_dir.mkdir(parents=True, exist_ok=True)
     gpu_lock = threading.Lock()
     state = {"transcriber": transcriber}
-    app_cs = cfg.get("app_clearspeech_net", "clearspeech_net_v4")  # the single ClearSpeechNet shown in the app
+    app_cs = cfg.get("app_clearspeech_net", "clearspeech_net_v4")
 
     app = FastAPI(title="ClearSpeech", docs_url="/api/docs", openapi_url="/api/openapi.json")
 
-    # ------------------------------------------------------------------ helpers
     def get_transcriber():
         if state["transcriber"] is None:
-            from .asr_router import build_app_transcriber  # baselines: Whisper Small; ours AR: ClearSpeech ASR
+            from .asr_router import build_app_transcriber
             state["transcriber"] = build_app_transcriber(cfg)
         return state["transcriber"]
 
@@ -141,12 +139,11 @@ def create_app(cfg: dict | None = None, transcriber=None, enhancer_factory: Call
             s = json.loads(summ.read_text(encoding="utf-8"))
             out.update(parameters=s.get("parameters"), epochs=s.get("epochs_run"), best_epoch=s.get("best_epoch"),
                        val_si_sdr_improvement_db=s.get("final", {}).get("val_si_sdr_improvement_db"))
-        # each model names the separation audit of the data it was trained on (pilot vs. v2 50 h set)
         audit = ROOT / cs.get("training_audit", Path(cfg["paths"]["manifests"]) / "train_audit.json")
         if audit.is_file():
             a = json.loads(audit.read_text(encoding="utf-8"))
             hours = a.get("train_hours")
-            if hours is None and isinstance(a.get("hours"), dict):   # v2 audit: hours per language/split
+            if hours is None and isinstance(a.get("hours"), dict):
                 hours = round(sum(v for k, v in a["hours"].items() if k.endswith("_train")), 2)
             out.update(train_hours=hours, train_audit_passed=a.get("passed"))
         tuned = ROOT / cs["tuned_params_file"]
@@ -171,7 +168,6 @@ def create_app(cfg: dict | None = None, transcriber=None, enhancer_factory: Call
                             "window_s": e.get("window_s", 30)},
                 "results_measured_with": "whisper_small"}
 
-    # ------------------------------------------------------------------ info
     @app.get("/api/info")
     def info():
         import torch
@@ -208,7 +204,6 @@ def create_app(cfg: dict | None = None, transcriber=None, enhancer_factory: Call
             "model_loaded": state["transcriber"] is not None,
         })
 
-    # ------------------------------------------------------------------ transcription
     @app.post("/api/transcribe")
     def transcribe(file: UploadFile = File(...), language: str = Form("en"), spectral_gating: bool = Form(True),
                    deepfilternet2: bool = Form(True), reference: str = Form(""),
@@ -244,11 +239,11 @@ def create_app(cfg: dict | None = None, transcriber=None, enhancer_factory: Call
                 if hasattr(asr, "detect_language"):
                     try:
                         audio_in = read_upload(str(upload))
-                        try:  # the router detects with the backend serving this language
+                        try:
                             detected = asr.detect_language(audio_in, language=language)
-                        except TypeError:  # a plain WhisperTranscriber takes no language
+                        except TypeError:
                             detected = asr.detect_language(audio_in)
-                    except Exception:  # detection is advisory only
+                    except Exception:
                         detected = None
         except (ValueError, AudioLoadError) as exc:
             shutil.rmtree(job_dir, ignore_errors=True)
@@ -263,7 +258,7 @@ def create_app(cfg: dict | None = None, transcriber=None, enhancer_factory: Call
                  "asr_time_s": row["ASR time (s)"], "audio_url": f"/api/jobs/{job}/audio/{key}"}
             if res["has_reference"] and "WER" in row:
                 hyp_n = normalize(row["Transcript"])
-                s = score_utterance(ref_n, hyp_n)  # unrounded, same normalized texts as the alignment
+                s = score_utterance(ref_n, hyp_n)
                 v.update(wer=s.wer, cer=s.cer, alignment=word_alignment(ref_n, hyp_n))
             versions.append(v)
         warnings = language_warnings(language, detected, reference) + res.get("warnings", [])
@@ -285,7 +280,6 @@ def create_app(cfg: dict | None = None, transcriber=None, enhancer_factory: Call
             raise HTTPException(404, "Not found")
         return FileResponse(path)
 
-    # ------------------------------------------------------------------ results
     @app.get("/api/runs")
     def runs():
         out = []
@@ -339,7 +333,6 @@ def create_app(cfg: dict | None = None, transcriber=None, enhancer_factory: Call
                           "reference_words": int(first.reference_word_count), "predictions": preds})
         return _clean({"condition": condition, "items": items})
 
-    # ------------------------------------------------------------------ frontend
     if FRONTEND_DIR.is_dir():
         class _NoCacheStatic(StaticFiles):
             """Browsers must revalidate the frontend on every load, so an update is never mixed with a stale copy."""
@@ -351,7 +344,7 @@ def create_app(cfg: dict | None = None, transcriber=None, enhancer_factory: Call
         app.mount("/", _NoCacheStatic(directory=FRONTEND_DIR, html=True), name="frontend")
 
     @app.exception_handler(Exception)
-    def _unhandled(_request, exc):  # never leak stack traces to the browser
+    def _unhandled(_request, exc):
         return JSONResponse(status_code=500, content={"detail": f"Internal error: {type(exc).__name__}"})
 
     return app

@@ -16,7 +16,7 @@ def test_normalization_makes_reference_and_hypothesis_match():
 
 
 def test_known_wer_and_counts():
-    s = score_utterance("a b c d", "a x c d e")  # 1 sub, 1 ins over 4 words
+    s = score_utterance("a b c d", "a x c d e")
     assert (s.words.substitutions, s.words.deletions, s.words.insertions) == (1, 0, 1)
     assert s.words.ref_length == 4 and s.wer == pytest.approx(0.5)
 
@@ -54,7 +54,7 @@ def test_corpus_wer_is_count_weighted_not_mean_of_utterance_wers():
 
 def test_relative_reduction_sign():
     assert relative_reduction(0.20, 0.15) == pytest.approx(0.25)
-    assert relative_reduction(0.20, 0.30) == pytest.approx(-0.5)   # degradation preserved as negative
+    assert relative_reduction(0.20, 0.30) == pytest.approx(-0.5)
     assert math.isnan(relative_reduction(0.0, 0.1))
 
 
@@ -104,7 +104,7 @@ def test_report_aggregation_and_target():
     dfn = comp[(comp.condition == "snr0") & (comp.method == "deepfilternet2")].iloc[0]
     assert dfn.relative_wer_reduction == pytest.approx(0.25)
     sg = comp[(comp.condition == "snr10") & (comp.method == "spectral_gating")].iloc[0]
-    assert sg.relative_wer_reduction == pytest.approx(-0.5)   # negative result kept
+    assert sg.relative_wer_reduction == pytest.approx(-0.5)
     tgt = target_check(comp).set_index("method")
     assert bool(tgt.loc["deepfilternet2", "meets_10pct_target"]) is True
     assert bool(tgt.loc["spectral_gating", "meets_10pct_target"]) is False

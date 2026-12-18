@@ -33,7 +33,6 @@ ROOT = Path(__file__).resolve().parents[1]
 BASE = "openai/whisper-large-v3-turbo"
 REVISION = "41f01f3fe87f28c78e2fbf8b568835947dd65ed9"
 ADAPTER = ROOT / "models" / "clearspeech_asr" / "adapter"
-# Exactly the SETTINGS of the adapter's original transcribe.py.
 SETTINGS = {"language": "ar", "task": "transcribe", "num_beams": 5, "do_sample": False, "return_timestamps": False}
 RATE, WINDOW_S = 16000, 30
 
@@ -54,7 +53,6 @@ class ClearSpeechASRTranscriber:
 
     language = "ar"
     window_s = WINDOW_S
-    # Web-app hooks (src/asr_guard.py). Without ``overrides`` decoding is exactly the original SETTINGS.
     supports_overrides = True
 
     def __init__(self, adapter_dir: str | Path = ADAPTER, base: str = BASE, revision: str = REVISION,
@@ -75,7 +73,6 @@ class ClearSpeechASRTranscriber:
         self.dtype = torch.float16 if self.device == "cuda" else torch.float32
         logger.info("Loading ClearSpeech ASR (%s@%s + %s) on %s, %s", base, revision[:8], self.adapter_dir,
                     self.device, self.dtype)
-        # Same calls as the original transcribe.py load_model().
         self.processor = WhisperProcessor.from_pretrained(base, revision=revision, cache_dir=self.cache_dir)
         model = WhisperForConditionalGeneration.from_pretrained(base, revision=revision, torch_dtype=self.dtype,
                                                                 cache_dir=self.cache_dir)
@@ -84,12 +81,11 @@ class ClearSpeechASRTranscriber:
         if self.extra_adapter is not None:
             model = PeftModel.from_pretrained(model, str(self.extra_adapter)).merge_and_unload()
         self.model = model.to(self.device).eval()
-        for p in self.model.parameters():  # inference only
+        for p in self.model.parameters():
             p.requires_grad_(False)
-        if warmup:  # CUDA initialisation is not charged to the first file
+        if warmup:
             self._transcribe_array(np.zeros(RATE, dtype=np.float32))
 
-    # ------------------------------------------------------------------ #
     def decode_options(self, language: str | None = None) -> dict:
         language = language or self.language
         if language != "ar":
@@ -112,12 +108,11 @@ class ClearSpeechASRTranscriber:
 
     @torch.no_grad()
     def _transcribe_array(self, audio: np.ndarray, overrides: dict | None = None) -> str:
-        # Same as the original transcribe(): the feature extractor pads/cuts to one 30 s window.
         settings = dict(SETTINGS)
         if overrides:
             overrides = dict(overrides)
             seed = overrides.pop("seed", None)
-            if seed is not None:  # sampled retries stay repeatable
+            if seed is not None:
                 torch.manual_seed(seed)
             settings.update(overrides)
         feats = self.processor(audio, sampling_rate=RATE, return_tensors="pt").input_features
@@ -128,7 +123,7 @@ class ClearSpeechASRTranscriber:
                          language: str | None = None, overrides: dict | None = None) -> TranscriptionResult:
         res = TranscriptionResult(audio_path=audio_path, audio_duration_s=duration_seconds(audio))
         try:
-            self.decode_options(language)  # validate language before timing
+            self.decode_options(language)
             self._sync()
             start = time.perf_counter()
             text = self._transcribe_array(np.asarray(audio, dtype=np.float32), overrides)
@@ -138,7 +133,7 @@ class ClearSpeechASRTranscriber:
         except torch.cuda.OutOfMemoryError as exc:
             torch.cuda.empty_cache()
             res.error = f"CUDA out of memory: {exc}"
-        except Exception as exc:  # keep batch runs alive; error is recorded per file
+        except Exception as exc:
             res.error = f"{type(exc).__name__}: {exc}"
         if res.error:
             logger.error("ClearSpeech ASR transcription failed for %s: %s", audio_path, res.error)

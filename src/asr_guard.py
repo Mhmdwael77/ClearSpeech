@@ -22,8 +22,8 @@ from dataclasses import dataclass
 
 import numpy as np
 
-COMPRESSION_RATIO_THRESHOLD = 2.4  # openai-whisper's default
-MAX_REPEATS = 5  # more consecutive repeats than this = loop
+COMPRESSION_RATIO_THRESHOLD = 2.4
+MAX_REPEATS = 5
 MAX_NGRAM = 4
 TOKENS_PER_S, TOKEN_HEADROOM, MAX_TOKENS = 10, 20, 224
 WINDOW_S = 30.0
@@ -42,7 +42,7 @@ def longest_repeat(text: str, max_n: int = MAX_NGRAM) -> tuple[int, str]:
     words = text.split()
     best, phrase = 1 if words else 0, words[0] if words else ""
     for n in range(1, max_n + 1):
-        for start in range(n):  # every alignment of the n-gram grid
+        for start in range(n):
             run, prev = 0, None
             for i in range(start, len(words) - n + 1, n):
                 gram = tuple(words[i:i + n])
@@ -114,7 +114,7 @@ def guarded_transcribe(backend, audio: np.ndarray, audio_path: str = "<array>", 
             best, best_check = res, chk
         if not chk.looped:
             break
-    if best is None:  # every retry failed: keep the first pass, flagged
+    if best is None:
         return first
     best.inference_time_s = first.inference_time_s + spent
     best.loop, best.retried, best.first_pass_text, best.retry_loop = first.loop, True, first.text, best_check

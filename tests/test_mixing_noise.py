@@ -22,7 +22,7 @@ def test_achieved_snr_matches_target(snr):
 
 
 def test_clipping_prevented_and_snr_preserved():
-    loud = SPEECH * 9.5  # peak 0.95; noise at 0 dB pushes it over the limit
+    loud = SPEECH * 9.5
     res = mix_at_snr(loud, NOISE, 0, peak_limit=0.99)
     assert res.clip_scale < 1.0
     assert np.max(np.abs(res.noisy)) <= 0.99 + 1e-6
@@ -61,10 +61,10 @@ def test_generate_mixtures_reproducible_and_complete(tmp_path):
     utts, noises = _setup(tmp_path)
     r1 = generate_mixtures(utts, noises, [20, 10, 0], tmp_path / "m1", "dev", seed=7)
     r2 = generate_mixtures(utts, noises, [20, 10, 0], tmp_path / "m2", "dev", seed=7)
-    assert len(r1) == 4 * 4  # clean + 3 SNRs
-    key = lambda r: (r.mixture_id, r.noise_id, r.noise_offset_samples, round(r.noise_gain or 0, 9))  # noqa: E731
+    assert len(r1) == 4 * 4
+    key = lambda r: (r.mixture_id, r.noise_id, r.noise_offset_samples, round(r.noise_gain or 0, 9))
     assert [key(r) for r in r1] == [key(r) for r in r2]
-    for u in utts:  # same noise file and offset at every SNR of an utterance
+    for u in utts:
         noisy = [r for r in r1 if r.utterance_id == u.utterance_id and r.snr_db is not None]
         assert len({(r.noise_id, r.noise_offset_samples) for r in noisy}) == 1
         for r in noisy:

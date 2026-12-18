@@ -22,7 +22,7 @@ def _wav(path, seconds, f=300, noise=False):
 
 def test_disk_sampler_crops_loops_and_snr(tmp_path):
     speech = {"en": [(_wav(tmp_path / "a.flac", 2.0), 2 * SR)], "ar": [(_wav(tmp_path / "b.wav", 0.5, 500), SR // 2)]}
-    noise = [(_wav(tmp_path / "n.flac", 0.7, noise=True), int(0.7 * SR))]  # shorter than a crop -> looped
+    noise = [(_wav(tmp_path / "n.flac", 0.7, noise=True), int(0.7 * SR))]
     smp = DiskMixtureSampler(speech, noise, {"segment_s": 1.0, "snr_range_db": [5, 5], "clean_prob": 0.0}, seed=0)
     for _ in range(6):
         noisy, clean, snr = smp.sample()
@@ -57,11 +57,11 @@ def test_train_v2_resumes_from_last_checkpoint(tmp_path):
     h1 = pd.read_csv(tmp_path / "model" / "history.csv")
     assert h1.epoch.tolist() == [1]
     logs = []
-    train_v2(_cfg(tmp_path, 2), "t_small", log=logs.append)  # same out_dir, more epochs -> resume
+    train_v2(_cfg(tmp_path, 2), "t_small", log=logs.append)
     h2 = pd.read_csv(tmp_path / "model" / "history.csv")
     assert h2.epoch.tolist() == [1, 2]
     assert any("resumed from" in m for m in logs)
-    assert h2.loc[0, "train_loss"] == h1.loc[0, "train_loss"]  # epoch 1 kept, not retrained
+    assert h2.loc[0, "train_loss"] == h1.loc[0, "train_loss"]
     ck = torch.load(tmp_path / "model" / "last.pt", weights_only=False)
     assert ck["epoch"] == 2 and "optimizer" in ck and "sampler_rng" in ck
     summary = json.loads((tmp_path / "model" / "training_summary.json").read_text())
@@ -70,7 +70,7 @@ def test_train_v2_resumes_from_last_checkpoint(tmp_path):
 
 def test_disk_sampler_drops_unreadable_files(tmp_path):
     bad = tmp_path / "bad.flac"
-    bad.write_bytes(b"fLaC" + b"\x00" * 64)  # corrupt FLAC
+    bad.write_bytes(b"fLaC" + b"\x00" * 64)
     speech = {"en": [(_wav(tmp_path / "a.flac", 2.0), 2 * SR), (str(bad), 2 * SR)]}
     noise = [(str(bad), 2 * SR), (_wav(tmp_path / "n.flac", 1.0, noise=True), SR)]
     smp = DiskMixtureSampler(speech, noise, {"segment_s": 0.5, "snr_range_db": [5, 5], "clean_prob": 0.0}, seed=1)

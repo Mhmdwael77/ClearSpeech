@@ -18,7 +18,7 @@ def build_enhancer(method: str, cfg: dict | None = None, spectral_gating_params:
     if method == "spectral_gating":
         return SpectralGating(**(spectral_gating_params or cfg.get("spectral_gating", {}).get("defaults", {})))
     if method == "deepfilternet2":
-        from .deepfilternet import DeepFilterNet2Enhancer  # heavy import, only when needed
+        from .deepfilternet import DeepFilterNet2Enhancer
 
         d = cfg.get("deepfilternet2", {})
         return DeepFilterNet2Enhancer(model=d.get("model", "DeepFilterNet2"), device=d.get("device", "auto"),

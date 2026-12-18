@@ -34,12 +34,12 @@ import torch
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
-from src.config import load_config  # noqa: E402
-from src.dataset import read_manifest  # noqa: E402
-from src.noise import read_noise_manifest  # noqa: E402
+from src.config import load_config
+from src.dataset import read_manifest
+from src.noise import read_noise_manifest
 
 SR = 16000
-MAX_LABEL_TOKENS = 440  # Whisper decoder limit is 448 positions
+MAX_LABEL_TOKENS = 440
 
 
 def read_mono(path: str) -> np.ndarray:
@@ -179,7 +179,7 @@ def main(argv=None) -> int:
     model = PeftModel.from_pretrained(model, str(adapter), is_trainable=True)
     for n, prm in model.named_parameters():
         if "lora_" in n:
-            prm.data = prm.data.float()  # trainable LoRA in fp32, frozen base in fp16
+            prm.data = prm.data.float()
     device = "cuda"
     model.to(device)
     model.base_model.model.gradient_checkpointing_enable(gradient_checkpointing_kwargs={"use_reentrant": False})
@@ -190,12 +190,11 @@ def main(argv=None) -> int:
         feats = processor.feature_extractor(audio, sampling_rate=SR, return_tensors="np").input_features[0]
         ids = tok(text).input_ids
         if ids and ids[0] == start_id:
-            ids = ids[1:]  # the model prepends decoder_start itself when shifting labels
+            ids = ids[1:]
         if len(ids) > MAX_LABEL_TOKENS:
             return None
         return feats.astype(np.float16), np.asarray(ids, dtype=np.int64)
 
-    # fixed validation set: each utterance clean, 10 dB and 0 dB with validation noise
     vdata = NoisyArabic(val_utts, noise_val, a.snr, 0.0, a.seed + 2)
     val_items = []
     for i, u in enumerate(val_utts):
@@ -233,7 +232,6 @@ def main(argv=None) -> int:
     print(json.dumps(run, indent=2), flush=True)
 
     opt = torch.optim.AdamW(params, lr=a.lr, weight_decay=0.0)
-    # linear warmup, then linear decay to 0 at the last step
     sched = torch.optim.lr_scheduler.LambdaLR(
         opt, lambda s: (s + 1) / a.warmup if s < a.warmup else max(0.0, (a.steps - s) / max(1, a.steps - a.warmup)))
     scaler = torch.amp.GradScaler()

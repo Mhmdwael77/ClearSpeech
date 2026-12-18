@@ -25,9 +25,9 @@ import yaml
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
-from src.clearspeech_asr import ClearSpeechASRTranscriber  # noqa: E402
-from src.config import load_config  # noqa: E402
-from src.experiment import _key, environment_info, run_language_part  # noqa: E402
+from src.clearspeech_asr import ClearSpeechASRTranscriber
+from src.config import load_config
+from src.experiment import _key, environment_info, run_language_part
 
 RUN = "2026-12-17_clearspeech_asr_noise"
 
@@ -79,7 +79,7 @@ def main(argv=None) -> int:
     done = {_key(r) for r in previous}
     rows: list[dict] = []
     enhancers: dict = {}
-    for method in a.methods:  # save after every method
+    for method in a.methods:
         rows += run_language_part(cfg, "ar", a.part, [method], asr, enhancers=enhancers, done=done,
                                   max_utterances=a.max_utterances)
         pd.DataFrame(previous + rows).to_csv(out_csv, index=False, encoding="utf-8")

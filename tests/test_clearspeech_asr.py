@@ -27,7 +27,6 @@ needs_asr = pytest.mark.skipif(not (adapter_available() and _base_cached()),
                                 reason="ClearSpeech ASR adapter or base model not available locally")
 
 
-# --------------------------------------------------------------------------- no model needed
 def test_gitignore_covers_clearspeech_asr():
     """The adapter must never be committed: its README forbids publishing it."""
     for p in ("models/clearspeech_asr/adapter/adapter_model.safetensors", "models/clearspeech_asr/adapter/adapter_config.json",
@@ -45,7 +44,7 @@ def test_decoding_settings_match_original_transcribe_py():
 
 
 def test_clearspeech_asr_rejects_non_arabic():
-    t = object.__new__(ClearSpeechASRTranscriber)  # no model needed to check the language guard
+    t = object.__new__(ClearSpeechASRTranscriber)
     assert t.decode_options("ar") == SETTINGS
     with pytest.raises(ValueError):
         t.decode_options("en")
@@ -94,15 +93,13 @@ def test_router_uses_clearspeech_asr_only_for_arabic_ours():
     log = []
     r = _router(log)
     audio = np.zeros(16000, dtype=np.float32)
-    assert log == []  # lazy: nothing loaded before the first request
+    assert log == []
     assert r.transcribe_array(audio, language="en").text == "small:en"
     assert r.transcribe_array(audio, language="en", role="ours").text == "small:en"
-    assert r.transcribe_array(audio, language="ar").text == "small:ar"  # Arabic baseline
+    assert r.transcribe_array(audio, language="ar").text == "small:ar"
     assert log == ["load small"]
     assert r.transcribe_array(audio, language="ar", role="ours").text == "asr:ar"
-    # exclusive GPU: Whisper Small is unloaded before ClearSpeech ASR loads
     assert log == ["load small", "unload small", "load asr"]
-    # language ID reuses the loaded backend instead of swapping again
     assert r.detect_language(audio, language="ar")["language"] == "ar" and log[-1] == "load asr"
     assert r.window_s("ar") == 30 and r.window_s("en") is None and r.window_s("ar", "baseline") is None
     with pytest.raises(ValueError):
@@ -133,10 +130,9 @@ def test_app_baselines_whisper_small_ours_clearspeech_asr_and_window_warning(tmp
     assert by["Original"]["Transcript"] == "small:ar" and by["Original"]["ASR"] == "Whisper Small"
     assert by["Spectral gating"]["Transcript"] == "small:ar"
     assert by["ClearSpeechNet (ours)"]["Transcript"] == "asr:ar" and by["ClearSpeechNet (ours)"]["ASR"] == "ClearSpeech ASR"
-    assert log == ["load small", "unload small", "load asr"]  # baselines first: one swap per request
+    assert log == ["load small", "unload small", "load asr"]
     assert res["asr"] == {"baseline": "Whisper Small", "ours": "ClearSpeech ASR"}
     assert res["warnings"] and res["warnings"][0]["code"] == "asr_window"
-    # without ours, ClearSpeech ASR is not used in Arabic and no window warning applies
     res_b = analyze(str(path), "ar", use_sg=False, use_df=False, transcriber=r, out_dir=str(tmp_path))
     assert res_b["rows"][0]["Transcript"] == "small:ar" and res_b["warnings"] == []
     res_en = analyze(str(path), "en", use_sg=False, use_df=False, use_cs=True, transcriber=r,
@@ -144,7 +140,6 @@ def test_app_baselines_whisper_small_ours_clearspeech_asr_and_window_warning(tmp
     assert all(row["Transcript"] == "small:en" for row in res_en["rows"]) and res_en["warnings"] == []
 
 
-# --------------------------------------------------------------------------- real model
 @pytest.fixture(scope="module")
 def asr():
     return ClearSpeechASRTranscriber(adapter_dir=ADAPTER)
@@ -158,7 +153,7 @@ def test_clearspeech_asr_loads_merged_fp16(asr):
     assert asr.model is not None
     if torch.cuda.is_available():
         assert asr.device == "cuda" and next(asr.model.parameters()).dtype == torch.float16
-    assert not any("lora" in n for n, _ in asr.model.named_parameters())  # adapter merged
+    assert not any("lora" in n for n, _ in asr.model.named_parameters())
 
 
 @pytest.mark.model

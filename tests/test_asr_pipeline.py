@@ -18,7 +18,6 @@ from src.whisper_baseline import DecodingConfig, resolve_device
 from .conftest import needs_pilot_data
 
 
-# ----------------------------------------------------------------------------- device selection (no model)
 def test_resolve_device():
     assert resolve_device("cpu") == "cpu"
     assert resolve_device("auto") == ("cuda" if torch.cuda.is_available() else "cpu")
@@ -36,7 +35,6 @@ def test_decoding_config_rejects_translate():
         DecodingConfig(task="translate")
 
 
-# ----------------------------------------------------------------------------- real model
 def _first(language):
     return read_manifest(resolve_data_path(f"data/manifests/speech_{language}_dev.csv"))[0]
 
@@ -54,7 +52,7 @@ def test_transcription_per_language(transcriber, language, max_cer):
     assert res.ok and res.text and res.inference_time_s > 0
     assert s.cer < max_cer
     if language == "ar":
-        assert any("؀" <= ch <= "ۿ" for ch in res.text)  # Arabic script output
+        assert any("؀" <= ch <= "ۿ" for ch in res.text)
 
 
 @pytest.mark.model
@@ -105,7 +103,6 @@ def test_experiment_rows_and_csv(transcriber, language, tmp_path):
                              show_progress=False)
     df = pd.DataFrame(rows)
     assert (df.status == "ok").all()
-    # 2 utts x (clean+snr0) x 3 methods (enhance_clean on)
     assert len(df) == 12
     required = {"language", "dataset", "split", "utterance_id", "speaker_id", "noise_category", "snr_db",
                 "method", "reference_text", "predicted_text", "wer", "cer", "processing_time_s",
@@ -121,7 +118,6 @@ def test_experiment_rows_and_csv(transcriber, language, tmp_path):
     assert (df[df.method == "none"].processed_path == df[df.method == "none"].mixture_path).all()
 
 
-# ----------------------------------------------------------------------------- Gradio core logic
 class _FakeASR:
     def transcribe_array(self, audio, audio_path="", language=None):
         from src.whisper_baseline import TranscriptionResult
@@ -160,7 +156,7 @@ def test_app_rejects_bad_input(tmp_path):
 @needs_pilot_data
 def test_app_end_to_end_arabic(transcriber, dfnet, tmp_path):
     u = _first("ar")
-    factory = lambda m, lang: dfnet if m == "deepfilternet2" else __import__(  # noqa: E731
+    factory = lambda m, lang: dfnet if m == "deepfilternet2" else __import__(
         "src.enhancement", fromlist=["SpectralGating"]).SpectralGating()
     res = analyze(str(u.audio_path), "ar", True, True, u.reference_text, transcriber=transcriber,
                   enhancer_factory=factory, out_dir=str(tmp_path))

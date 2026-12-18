@@ -32,7 +32,7 @@ class LanguageRoutedTranscriber:
     Without ``routes`` the backend name is the language code, for both roles.
     """
     supports_roles = True
-    supports_overrides = True  # passed through to backends that support them (src/asr_guard.py)
+    supports_overrides = True
 
     def __init__(self, factories: dict[str, Callable[[], object]], exclusive_gpu: bool = True,
                  routes: dict[str, dict[str, str]] | None = None):
@@ -66,7 +66,6 @@ class LanguageRoutedTranscriber:
         if torch.cuda.is_available():
             torch.cuda.empty_cache()
 
-    # same interface as WhisperTranscriber / ClearSpeechASRTranscriber, plus ``role``
     def transcribe_array(self, audio: np.ndarray, audio_path: str = "<array>", language: str | None = None,
                          role: str = "baseline", overrides: dict | None = None):
         backend = self.get(language or "en", role)

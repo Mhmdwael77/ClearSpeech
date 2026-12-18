@@ -27,7 +27,7 @@ import soundfile as sf
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
-from src.download import disk_free_gb, hf_download, hf_file_size  # noqa: E402
+from src.download import disk_free_gb, hf_download, hf_file_size
 
 LIBRI = ("openslr/librispeech_asr", "71cacbfb7e2354c4226d01e70d77d5fca3d04ba1")
 FLEURS = ("google/fleurs", "70bb2e84b976b7e960aa89f1c648e09c59f894dd")
@@ -70,7 +70,7 @@ def extract_librispeech(parquet: Path, split: str) -> int:
             dst = d / f"{uid}.flac"
             if not dst.exists():
                 data = row["audio"]["bytes"]
-                sf.info(io.BytesIO(data))  # validate: fails loudly on corrupt bytes
+                sf.info(io.BytesIO(data))
                 dst.write_bytes(data)
             trans[(spk, chap)].append((uid, row["text"]))
             n += 1
@@ -87,7 +87,7 @@ def extract_fleurs(parquet: Path, split: str) -> int:
     tsv = Path(hf_hub_download(FLEURS[0], f"data/ar_eg/{split}.tsv", repo_type="dataset", revision=FLEURS[1]))
     root = OUT / "fleurs_ar_eg"
     (root / split).mkdir(parents=True, exist_ok=True)
-    (root / f"{split}.tsv").write_bytes(tsv.read_bytes())  # official metadata, verbatim
+    (root / f"{split}.tsv").write_bytes(tsv.read_bytes())
     table = pq.read_table(parquet)
     n = silent = 0
     for batch in table.to_batches(max_chunksize=100):

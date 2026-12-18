@@ -28,8 +28,8 @@ def _install_df_io_stub() -> None:
     if "df.io" in sys.modules:
         return
     try:
-        import torchaudio  # noqa: F401
-        return  # real df.io will work
+        import torchaudio
+        return
     except ImportError:
         pass
     stub = types.ModuleType("df.io")
@@ -59,14 +59,13 @@ class DeepFilterNet2Enhancer(Enhancer):
         self.sample_rate = sr
         want_cuda = device in ("auto", "cuda") and torch.cuda.is_available()
         self.device = "cuda" if want_cuda else "cpu"
-        if not want_cuda:  # df.enhance consults its own DEVICE setting at call time
+        if not want_cuda:
             config.set("DEVICE", "cpu", str, section="train")
             self.model = self.model.to("cpu")
         self.uses_cuda = self.device == "cuda"
         self.model.eval()
         for p in self.model.parameters():
             p.requires_grad_(False)
-        # Warm-up pass so CUDA initialisation is not charged to the first timed recording.
         self.enhance(np.zeros(SR, dtype=np.float32))
 
     @torch.inference_mode()

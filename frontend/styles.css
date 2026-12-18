@@ -1,6 +1,3 @@
-/* ClearSpeech — studio redesign.
-   Signature: the oscilloscope hero (noisy -> clean sweep) and audio-editor tracks for results.
-   Cobalt (--ours) is reserved for our pipeline; baselines use muted, distinct hues. */
 
 :root {
   --paper: #f5f7fa;
@@ -20,12 +17,7 @@
   --scope-grid: rgba(140, 170, 220, .09);
   --scope-ink: #9fb0c8;
 
-  --s1: #6e7b8b; /* original / no enhancement */
-  --s2: #c27c2c; /* spectral gating */
-  --s3: #2c8c69; /* DeepFilterNet2 */
-  --s4: #8c76c4; /* resample-only control */
-  --s5: var(--ours); /* ClearSpeechNet (ours) */
-  --s6: #5f8f2f; --s7: #a15c9c; --s8: #3d7fa8;
+  --s1: #6e7b8b;   --s2: #c27c2c;   --s3: #2c8c69;   --s4: #8c76c4;   --s5: var(--ours);   --s6: #5f8f2f; --s7: #a15c9c; --s8: #3d7fa8;
 
   --good: #17804d; --good-soft: #e2f4ea;
   --bad: #c0343c; --bad-soft: #fceaeb;
@@ -56,7 +48,6 @@
   --shadow: 0 1px 2px rgba(0, 0, 0, .4), 0 16px 40px -20px rgba(0, 0, 0, .8); color-scheme: dark;
 }
 
-/* ---------------------------------------------------------------- base */
 * { box-sizing: border-box; }
 html { -webkit-text-size-adjust: 100%; }
 body {
@@ -73,7 +64,6 @@ button, input, select, textarea { font: inherit; color: inherit; }
 .skip:focus { top: 10px; }
 h1, h2, h3 { color: var(--ink); }
 
-/* ---------------------------------------------------------------- header */
 .topbar {
   position: sticky; top: 0; z-index: 20; border-bottom: 1px solid var(--line);
   background: color-mix(in srgb, var(--paper) 82%, transparent); backdrop-filter: saturate(1.5) blur(14px);
@@ -107,7 +97,6 @@ h1, h2, h3 { color: var(--ink); }
   :root:not([data-theme="light"]) .i-moon { display: none; }
 }
 
-/* ---------------------------------------------------------------- frame */
 main { width: 100%; max-width: 1280px; margin: 0 auto; padding: 36px 28px 80px; flex: 1; }
 .page-head { margin: 8px 0 32px; max-width: 70ch; }
 .page-head h1, .hero h1 {
@@ -123,7 +112,6 @@ html[lang="ar"] .page-head h1, html[lang="ar"] .hero h1 { font-weight: 700; lett
 .grid-2 { display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr); gap: 20px; align-items: start; }
 @media (max-width: 1000px) { .grid-2 { grid-template-columns: minmax(0, 1fr); gap: 0; } }
 
-/* ---------------------------------------------------------------- hero */
 .hero {
   display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.12fr); gap: 56px; align-items: center;
   margin: 0 0 40px; padding: 12px 0 8px;
@@ -190,7 +178,6 @@ html[dir="rtl"] .stat b { text-align: right; }
 }
 @media (max-width: 520px) { .scope-spec { display: none; } }
 
-/* ---------------------------------------------------------------- controls */
 .studio-label { font-size: 13px; font-weight: 600; color: var(--ink); display: block; margin-bottom: 8px; }
 .hint { font-size: 12.5px; color: var(--muted); line-height: 1.45; display: block; margin-top: 6px; }
 .field { display: grid; gap: 0; }
@@ -237,7 +224,6 @@ textarea:focus, select:focus { border-color: var(--ours); outline: none; box-sha
 .spinner { width: 14px; height: 14px; border: 2px solid var(--line-strong); border-top-color: var(--ours); border-radius: 50%; animation: spin .8s linear infinite; flex: none; }
 @keyframes spin { to { transform: rotate(360deg); } }
 
-/* ---------------------------------------------------------------- studio (input) */
 .studio {
   display: grid; grid-template-columns: minmax(0, .9fr) minmax(0, 1.1fr); background: var(--surface); border: 1px solid var(--line);
   border-radius: var(--r-xl); box-shadow: var(--shadow); margin-bottom: 36px; overflow: hidden;
@@ -284,7 +270,6 @@ textarea:focus, select:focus { border-color: var(--ours); outline: none; box-sha
 .toggle.disabled { opacity: .55; cursor: not-allowed; }
 .run-row { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; padding-top: 4px; }
 
-/* ---------------------------------------------------------------- waveform player */
 .player { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 14px; }
 .play {
   width: 38px; height: 38px; border-radius: 50%; border: 0; cursor: pointer; display: grid; place-items: center;
@@ -302,7 +287,6 @@ textarea:focus, select:focus { border-color: var(--ours); outline: none; box-sha
 .wave-box canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
 .wave-time { font-size: 12px; color: var(--muted); min-width: 36px; text-align: end; }
 
-/* ---------------------------------------------------------------- output: skeleton + tracks */
 .skeleton { display: grid; gap: 10px; }
 .skeleton-note { margin: 0 0 6px; color: var(--muted); font-size: 14px; }
 .sk-track { display: grid; grid-template-columns: 240px minmax(0, 1fr); border: 1px dashed var(--line-strong); border-radius: var(--r-lg); overflow: hidden; opacity: .75; }
@@ -364,7 +348,6 @@ textarea:focus, select:focus { border-color: var(--ours); outline: none; box-sha
 .chip.good { background: var(--good-soft); color: var(--good); }
 .chip.bad { background: var(--bad-soft); color: var(--bad); }
 
-/* ours: the featured track */
 .version.featured { border-color: var(--ours-line); box-shadow: var(--shadow); }
 .version.featured::before { content: ""; position: absolute; inset-block: 0; inset-inline-start: 0; width: 3px; background: var(--ours); z-index: 1; }
 .version.featured .track-side { background: var(--ours-soft); border-inline-end-color: var(--ours-line); }
@@ -387,7 +370,6 @@ textarea:focus, select:focus { border-color: var(--ours); outline: none; box-sha
   .sk-wave { margin: 0 20px 20px; }
 }
 
-/* ---------------------------------------------------------------- results page */
 .filters { display: flex; gap: 20px; align-items: end; flex-wrap: wrap; margin-bottom: 24px; }
 .filters select { min-width: 240px; }
 .kpis {
@@ -455,7 +437,6 @@ svg.chart .crosshair { stroke: var(--line-strong); stroke-width: 1; stroke-dasha
 .pred-text { font-size: 14px; overflow-wrap: anywhere; }
 @media (max-width: 640px) { .pred { grid-template-columns: 1fr auto; } .pred-name { grid-column: 1 / -1; } }
 
-/* ---------------------------------------------------------------- how it works */
 .flow { list-style: none; margin: 0 0 12px; padding: 0; counter-reset: step; }
 .step { display: grid; grid-template-columns: 44px minmax(0, 1fr); gap: 18px; position: relative; padding-bottom: 14px; }
 .step::before {
@@ -486,7 +467,6 @@ svg.chart .crosshair { stroke: var(--line-strong); stroke-width: 1; stroke-dasha
 footer { border-top: 1px solid var(--line); }
 .footer-inner { max-width: 1280px; margin: 0 auto; padding: 22px 28px 30px; color: var(--muted); font-size: 12.5px; }
 
-/* ---------------------------------------------------------------- small screens */
 @media (max-width: 760px) {
   .topbar-inner { grid-template-columns: 1fr auto; height: auto; padding: 10px 16px; gap: 10px; }
   .tabs { grid-column: 1 / -1; grid-row: 2; justify-content: space-between; }
@@ -507,7 +487,6 @@ footer { border-top: 1px solid var(--line); }
 .lang-chip { font-style: normal; font-size: 11px; font-weight: 600; color: var(--ink-2); border: 1px solid var(--line-strong); border-radius: 5px; padding: 0 6px; line-height: 18px; }
 .sg-title .lang-chip:first-of-type { margin-inline-start: 4px; }
 
-/* repetition-loop guard (web app only) */
 .rep-note { border: 1px solid color-mix(in srgb, var(--warn) 40%, transparent);
   background: var(--warn-soft); border-radius: 10px;
   padding: 10px 12px; margin: 10px 0 4px; font-size: .9rem; }

@@ -19,9 +19,9 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
-from src.config import load_config  # noqa: E402
-from src.experiment import build_transcriber, run_language_part  # noqa: E402
-from src.mixing import condition_name  # noqa: E402
+from src.config import load_config
+from src.experiment import build_transcriber, run_language_part
+from src.mixing import condition_name
 
 
 def main(argv=None) -> int:

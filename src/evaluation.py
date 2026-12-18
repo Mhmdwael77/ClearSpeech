@@ -22,7 +22,7 @@ from typing import Iterable, Sequence
 import jiwer
 import numpy as np
 
-from .text_normalization import get_normalizer, normalize_basic  # noqa: F401  (re-export)
+from .text_normalization import get_normalizer, normalize_basic
 
 
 def _rate(errors: int, ref_len: int) -> float:
@@ -159,12 +159,12 @@ def bootstrap_ci(
 class PairedComparison:
     baseline_wer: float
     system_wer: float
-    delta_wer: float            # system - baseline (negative = system better)
+    delta_wer: float
     delta_ci: tuple[float, float]
     relative_reduction: float
     relative_reduction_ci: tuple[float, float]
-    p_system_not_better: float  # fraction of bootstrap samples with delta >= 0
-    p_two_sided: float = float("nan")  # 2 * min(P(delta >= 0), P(delta <= 0)), capped at 1
+    p_system_not_better: float
+    p_two_sided: float = float("nan")
 
     def as_dict(self, prefix: str = "") -> dict:
         return {
@@ -203,7 +203,7 @@ def paired_bootstrap(
     with np.errstate(divide="ignore", invalid="ignore"):
         rel = np.where(bw > 0, (bw - sw) / bw, np.nan)
     a = (1 - confidence) / 2
-    q = lambda x: (float(np.nanquantile(x, a)), float(np.nanquantile(x, 1 - a)))  # noqa: E731
+    q = lambda x: (float(np.nanquantile(x, a)), float(np.nanquantile(x, 1 - a)))
     return PairedComparison(
         baseline_wer=base_wer,
         system_wer=sys_wer,

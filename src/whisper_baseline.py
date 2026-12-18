@@ -21,13 +21,13 @@ logger = logging.getLogger(__name__)
 
 @dataclass(frozen=True)
 class DecodingConfig:
-    language: str = "en"  # default; experiments pass the language explicitly per call
-    task: str = "transcribe"  # explicit: never "translate", no task auto-detection
-    temperature: float = 0.0  # single value -> deterministic decoding, no temperature fallback
+    language: str = "en"
+    task: str = "transcribe"
+    temperature: float = 0.0
     beam_size: int | None = 5
     best_of: int | None = None
     condition_on_previous_text: bool = False
-    fp16: bool | None = None  # None -> True on CUDA, False on CPU
+    fp16: bool | None = None
 
     def __post_init__(self):
         if self.task != "transcribe":
@@ -66,7 +66,6 @@ def resolve_device(preference: str = "auto") -> str:
 class WhisperTranscriber:
     """Loads a pretrained Whisper checkpoint once and transcribes audio files."""
 
-    # Web-app hooks (src/asr_guard.py). Experiments never pass ``overrides``, so their decoding is unchanged.
     supports_overrides = True
 
     def __init__(
@@ -88,14 +87,12 @@ class WhisperTranscriber:
         logger.info("Loading Whisper '%s' on %s (fp16=%s)", model_name, self.device, self.fp16)
         self.model = whisper.load_model(model_name, device=self.device, download_root=download_root)
         self.model.eval()
-        for p in self.model.parameters():  # pretrained weights are never updated
+        for p in self.model.parameters():
             p.requires_grad_(False)
 
         if warmup:
-            # One short pass so CUDA kernel/cuDNN initialisation is not charged to the first file.
             self._transcribe_array(np.zeros(16_000, dtype=np.float32))
 
-    # ------------------------------------------------------------------ #
     def decode_options(self, language: str | None = None) -> dict:
         d = self.decoding
         language = language or d.language
@@ -150,16 +147,15 @@ class WhisperTranscriber:
     @torch.inference_mode()
     def _transcribe_array(self, audio: np.ndarray, language: str | None = None,
                           overrides: dict | None = None) -> str:
-        # whisper.transcribe handles any duration: <30 s is padded, >30 s uses a sliding window.
         opts = self.decode_options(language)
         if overrides:
             overrides = dict(overrides)
             seed = overrides.pop("seed", None)
-            if seed is not None:  # sampled retries stay repeatable
+            if seed is not None:
                 torch.manual_seed(seed)
             opts.update(overrides)
             if not isinstance(opts["temperature"], (int, float)) or opts["temperature"] > 0:
-                opts.pop("beam_size", None)  # sampling at T > 0; openai-whisper drops beams there too
+                opts.pop("beam_size", None)
         result = self.model.transcribe(audio, **opts)
         return result["text"].strip()
 
@@ -167,7 +163,7 @@ class WhisperTranscriber:
                          language: str | None = None, overrides: dict | None = None) -> TranscriptionResult:
         res = TranscriptionResult(audio_path=audio_path, audio_duration_s=duration_seconds(audio))
         try:
-            self.decode_options(language)  # validate language before timing
+            self.decode_options(language)
             self._sync()
             start = time.perf_counter()
             text = self._transcribe_array(np.asarray(audio, dtype=np.float32), language, overrides)
@@ -177,7 +173,7 @@ class WhisperTranscriber:
         except torch.cuda.OutOfMemoryError as exc:
             torch.cuda.empty_cache()
             res.error = f"CUDA out of memory: {exc}"
-        except Exception as exc:  # keep batch runs alive; error is recorded per file
+        except Exception as exc:
             res.error = f"{type(exc).__name__}: {exc}"
         if res.error:
             logger.error("Transcription failed for %s: %s", audio_path, res.error)

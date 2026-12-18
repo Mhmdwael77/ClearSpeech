@@ -17,7 +17,6 @@ def test_detects_word_loop_and_ngram_loop():
     assert chk.compression_ratio > 2.4
     count, phrase = longest_repeat("I said " + "thank you very " * 7 + "much")
     assert count == 7 and phrase == "thank you very"
-    # six repeats of a bigram, too short for the compression ratio alone
     short = "ok " + "go now " * 6
     assert compression_ratio(short) < 2.4 and check_loop(short).looped
 
@@ -28,7 +27,7 @@ def test_no_false_positive_on_normal_speech():
 
 
 def test_length_cap_scales_with_duration():
-    assert max_tokens_for(12.0) == 140  # a 12 s clip cannot produce hundreds of tokens
+    assert max_tokens_for(12.0) == 140
     assert max_tokens_for(1.0) == 30
     assert max_tokens_for(0.0) == 20
     assert max_tokens_for(29.0) == MAX_TOKENS and max_tokens_for(600.0) == MAX_TOKENS
@@ -60,9 +59,9 @@ def test_loop_triggers_one_retry_with_temperature_fallback():
     res = guarded_transcribe(b, audio, language="ar")
     assert res.text == CLEAN_AR and res.retried and res.first_pass_text == LOOPED
     assert res.loop.looped and not res.retry_loop.looped
-    assert b.calls[0] == {"max_new_tokens": 140}  # capped first pass
+    assert b.calls[0] == {"max_new_tokens": 140}
     assert b.calls[1]["temperature"] == 0.2 and b.calls[1]["no_repeat_ngram_size"] == 3
-    assert len(b.calls) == 2 and res.inference_time_s == 2.0  # stops at the first clean retry
+    assert len(b.calls) == 2 and res.inference_time_s == 2.0
 
 
 def test_retry_walks_temperatures_and_flags_if_still_looped():
@@ -72,7 +71,7 @@ def test_retry_walks_temperatures_and_flags_if_still_looped():
     assert [c["temperature"] for c in b.calls[1:]] == [0.2, 0.4, 0.6] and res.text == CLEAN_AR
     b = _LoopingBackend(clean_after=99)
     res = guarded_transcribe(b, audio, language="ar")
-    assert res.retried and res.retry_loop.looped  # UI shows "retry still repeats"
+    assert res.retried and res.retry_loop.looped
 
 
 def test_clean_first_pass_is_not_retried():

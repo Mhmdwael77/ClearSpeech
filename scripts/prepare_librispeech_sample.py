@@ -25,7 +25,7 @@ from pathlib import Path, PurePosixPath
 import soundfile as sf
 
 MIRRORS = (
-    "https://openslr.elda.org/resources/12/{split}.tar.gz",   # EU mirror (faster here)
+    "https://openslr.elda.org/resources/12/{split}.tar.gz",
     "https://www.openslr.org/resources/12/{split}.tar.gz",
 )
 OFFICIAL_SPLITS = (
@@ -51,7 +51,7 @@ def _open(split: str, url: str | None):
         try:
             req = urllib.request.Request(u, headers={"User-Agent": "librispeech-sample-fetcher"})
             return u, urllib.request.urlopen(req, timeout=60)
-        except Exception as exc:  # try next mirror
+        except Exception as exc:
             errors.append(f"{u}: {exc}")
     raise RuntimeError("All mirrors failed:\n" + "\n".join(errors))
 
@@ -78,7 +78,7 @@ def prepare(split: str, max_speakers: int, chapters_per_speaker: int, out_root: 
                 current = (speaker, chapter)
                 if speaker not in chapters:
                     if len(chapters) >= max_speakers:
-                        break  # archive grouped by speaker/chapter -> earlier ones complete
+                        break
                     chapters[speaker] = []
                 if chapter not in chapters[speaker]:
                     chapters[speaker].append(chapter)
@@ -91,7 +91,7 @@ def prepare(split: str, max_speakers: int, chapters_per_speaker: int, out_root: 
             chapter_dir = split_dir / speaker / chapter
             chapter_dir.mkdir(parents=True, exist_ok=True)
             if fname.endswith(".trans.txt"):
-                (chapter_dir / fname).write_bytes(data)  # full transcript; loader skips lines without audio
+                (chapter_dir / fname).write_bytes(data)
             elif fname.endswith(".flac"):
                 idx = int(fname[:-5].rsplit("-", 1)[-1])
                 if max_utts_per_chapter is not None and idx >= max_utts_per_chapter:

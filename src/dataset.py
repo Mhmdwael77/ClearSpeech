@@ -32,7 +32,6 @@ LIBRISPEECH_DEV = ("dev-clean", "dev-other")
 LIBRISPEECH_TEST = ("test-clean", "test-other")
 LIBRISPEECH_TRAIN = ("train-clean-100", "train-clean-360", "train-other-500")
 OFFICIAL_SPLITS = LIBRISPEECH_DEV + LIBRISPEECH_TEST + LIBRISPEECH_TRAIN
-# Backwards-compatible aliases
 DEV_SPLITS, TEST_SPLITS = LIBRISPEECH_DEV, LIBRISPEECH_TEST
 AUDIO_EXTENSIONS = (".flac", ".wav")
 
@@ -42,13 +41,13 @@ csv.field_size_limit(10_000_000)
 @dataclass(frozen=True)
 class Utterance:
     utterance_id: str
-    speaker_id: str            # '' when the corpus does not provide one
+    speaker_id: str
     audio_path: Path
-    reference_text: str        # original transcript, never normalized
+    reference_text: str
     language: str = "en"
     dataset: str = "librispeech"
     split: str = ""
-    chapter_id: str = ""       # LibriSpeech chapter / FLEURS sentence id / '' otherwise
+    chapter_id: str = ""
     duration_s: float | None = None
     sample_rate: int | None = None
     gender: str = ""
@@ -57,7 +56,6 @@ class Utterance:
 MANIFEST_FIELDS = [f.name for f in fields(Utterance)]
 
 
-# ----------------------------------------------------------------------------- LibriSpeech
 def _resolve_audio(chapter_dir: Path, utt_id: str, audio_ext: str) -> Path | None:
     exts = AUDIO_EXTENSIONS if audio_ext == "auto" else (audio_ext,)
     for ext in exts:
@@ -127,7 +125,6 @@ def load_librispeech(
     return utterances
 
 
-# ----------------------------------------------------------------------------- Common Voice
 def _read_tsv(path: Path) -> list[dict]:
     with open(path, encoding="utf-8", newline="") as fh:
         return list(csv.DictReader(fh, delimiter="\t", quoting=csv.QUOTE_NONE))
@@ -164,7 +161,6 @@ def load_common_voice(root: str | Path, split: str, language: str = "ar",
     return sorted(out, key=lambda u: u.utterance_id)
 
 
-# ----------------------------------------------------------------------------- FLEURS
 FLEURS_COLUMNS = ["id", "file_name", "raw_transcription", "transcription", "phonemes",
                   "num_samples", "gender"]
 
@@ -202,7 +198,6 @@ def load_fleurs(root: str | Path, split: str, language: str = "ar") -> list[Utte
     return sorted(out, key=lambda u: u.utterance_id)
 
 
-# ----------------------------------------------------------------------------- selection
 def select_balanced(utterances: Iterable[Utterance], n: int, max_per_group: int, seed: int,
                     min_duration_s: float = 0.0, max_duration_s: float | None = None) -> list[Utterance]:
     """Seeded, speaker-balanced subset.
@@ -233,7 +228,6 @@ def select_balanced(utterances: Iterable[Utterance], n: int, max_per_group: int,
     return sorted(selected, key=lambda u: u.utterance_id)
 
 
-# ----------------------------------------------------------------------------- manifests
 def write_manifest(utterances: Iterable[Utterance], path: str | Path) -> Path:
     path = Path(path)
     path.parent.mkdir(parents=True, exist_ok=True)

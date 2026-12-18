@@ -19,17 +19,17 @@ import random
 from dataclasses import asdict, dataclass, fields
 from pathlib import Path
 
-WAV_BYTES_PER_SECOND = 16_000 * 2  # MUSAN: 16 kHz, 16-bit mono
+WAV_BYTES_PER_SECOND = 16_000 * 2
 
 
 @dataclass(frozen=True)
 class NoiseFile:
     noise_id: str
     category: str
-    source: str            # MUSAN sub-collection, e.g. free-sound, sound-bible, librivox
-    part: str              # dev | test | unassigned
-    rel_path: str          # path inside the MUSAN tree, e.g. noise/free-sound/noise-free-sound-0001.wav
-    path: str = ""         # local file path once available
+    source: str
+    part: str
+    rel_path: str
+    path: str = ""
     duration_s: float = 0.0
     sample_rate: int = 0
     license: str = ""

@@ -25,15 +25,15 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
-from src.audio_io import audio_info  # noqa: E402
-from src.config import load_config, manifest_path, noise_manifest_path  # noqa: E402
-from src.dataset import load_fleurs, load_librispeech, read_fleurs_tsv, read_manifest, write_manifest  # noqa: E402
-from src.noise import NoiseFile, inventory_hf, read_noise_manifest, write_noise_manifest  # noqa: E402
+from src.audio_io import audio_info
+from src.config import load_config, manifest_path, noise_manifest_path
+from src.dataset import load_fleurs, load_librispeech, read_fleurs_tsv, read_manifest, write_manifest
+from src.noise import NoiseFile, inventory_hf, read_noise_manifest, write_noise_manifest
 
 
 def prepare_noise(cfg: dict) -> None:
     tc, nc = cfg["training"], cfg["noise"]
-    held_out = {n.rel_path for n in read_noise_manifest(noise_manifest_path(cfg))}  # dev + test files
+    held_out = {n.rel_path for n in read_noise_manifest(noise_manifest_path(cfg))}
     inv = [n for n in inventory_hf(nc["musan_hf_repo"], nc["musan_hf_revision"])
            if n.rel_path not in held_out and n.category in nc["categories"]
            and tc["noise_min_s"] <= n.duration_s <= tc["noise_max_s"]]
@@ -57,7 +57,6 @@ def prepare_noise(cfg: dict) -> None:
                                   "duration_s": info["duration_s"], "sample_rate": info["sample_rate"]}))
         if (i + 1) % 25 == 0:
             print(f"  noise {i + 1}/{len(chosen)}")
-    # file-level train/val split of training noise
     rng.shuffle(final)
     n_val = max(2, int(len(final) * tc["val_fraction"]))
     final = [replace(n, part="train_val") if i < n_val else n for i, n in enumerate(final)]
@@ -72,11 +71,9 @@ def build_manifests(cfg: dict) -> dict:
     rng = random.Random(cfg["seed"])
     en = load_librispeech(tc["en_root"], "train-clean-100")
     ar = load_fleurs(tc["ar_root"], "train", language="ar")
-    # EN validation = whole held-out speakers
     spk = sorted({u.speaker_id for u in en})
     rng.shuffle(spk)
     val_spk = set(spk[:max(2, int(len(spk) * tc["val_fraction"]))])
-    # AR validation = whole held-out sentences (FLEURS has no speaker ids)
     sent = sorted({u.chapter_id for u in ar})
     rng.shuffle(sent)
     val_sent = set(sent[:max(2, int(len(sent) * tc["val_fraction"]))])
@@ -86,15 +83,13 @@ def build_manifests(cfg: dict) -> dict:
     write_manifest(train, mdir / "train_speech_train.csv")
     write_manifest(val, mdir / "train_speech_val.csv")
 
-    # ------------------------------------------------------------- leakage audit vs. dev/test
     eval_en = [u for part in ("dev", "test") for u in read_manifest(manifest_path(cfg, "en", part))]
     eval_spk = {u.speaker_id for u in eval_en}
-    # all speakers of the full official dev/test partitions we downloaded, not only the pilot subset
     for split in ("dev-clean", "test-clean"):
         d = Path(cfg["languages"]["en"]["source_root"]) / split
         eval_spk |= {p.name for p in d.iterdir() if p.is_dir()} if d.is_dir() else set()
     eval_sent = set()
-    for split in ("dev", "test"):  # every sentence id in the official FLEURS dev/test TSVs
+    for split in ("dev", "test"):
         tsv = Path(cfg["languages"]["ar"]["source_root"]) / f"{split}.tsv"
         eval_sent |= {r["id"] for r in read_fleurs_tsv(tsv)}
     train_noise = read_noise_manifest(mdir / "noise_train.csv")

@@ -42,7 +42,7 @@ class ClearSpeechNet(nn.Module):
 
     def estimate_mask(self, spec: torch.Tensor) -> torch.Tensor:
         """spec (B, F, T) complex -> mask (B, F, T) in [0, 1]."""
-        feats = torch.log(spec.abs().pow(2) + 1e-8).transpose(1, 2)               # (B, T, F)
+        feats = torch.log(spec.abs().pow(2) + 1e-8).transpose(1, 2)
         feats = (feats - feats.mean(dim=(1, 2), keepdim=True)) / (feats.std(dim=(1, 2), keepdim=True) + 1e-5)
         h, _ = self.rnn(self.inp(feats))
         return torch.sigmoid(self.out(h)).transpose(1, 2)
@@ -94,7 +94,7 @@ class ClearSpeechNetEnhancer(Enhancer):
 
     def __init__(self, checkpoint: str | Path = "models/clearspeech_net/best.pt", device: str = "auto",
                  mask_floor: float = 0.1, name: str = "clearspeech_net"):
-        self.name = name  # clearspeech_net (spectral loss) | clearspeech_net_asr (ASR-aware fine-tune)
+        self.name = name
         want_cuda = device in ("auto", "cuda") and torch.cuda.is_available()
         self.device = "cuda" if want_cuda else "cpu"
         self.uses_cuda = want_cuda
@@ -104,7 +104,7 @@ class ClearSpeechNetEnhancer(Enhancer):
             p.requires_grad_(False)
         self.mask_floor = float(mask_floor)
         self.meta = {k: ckpt.get(k) for k in ("epoch", "val_loss", "val_si_sdr_improvement_db", "trained_at")}
-        self.enhance(np.zeros(SR, dtype=np.float32))  # warm-up (CUDA init not charged to timing)
+        self.enhance(np.zeros(SR, dtype=np.float32))
 
     @torch.inference_mode()
     def enhance(self, audio, sr=SR):

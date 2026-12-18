@@ -18,7 +18,7 @@ def _tone(n=SR, f=300):
 
 def test_forward_shapes_and_mask_range():
     m = ClearSpeechNet(hidden=32, layers=1)
-    x = torch.randn(2, 16000 + 37)  # odd length must be preserved
+    x = torch.randn(2, 16000 + 37)
     y, mask, spec = m(x)
     assert y.shape == x.shape and mask.shape == spec.shape
     assert float(mask.min()) >= 0 and float(mask.max()) <= 1
@@ -51,7 +51,7 @@ def test_sampler_snr_and_level():
     assert np.max(np.abs(noisy)) <= 0.99 + 1e-6
     a = MixtureSampler(speech, noise, CFG, seed=3).batch(4)
     b = MixtureSampler(speech, noise, CFG, seed=3).batch(4)
-    assert torch.equal(a[0], b[0])  # seeded -> reproducible
+    assert torch.equal(a[0], b[0])
 
 
 def test_training_steps_reduce_loss_on_fixed_batch():

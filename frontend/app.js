@@ -1,7 +1,5 @@
-/* ClearSpeech frontend (vanilla JS). Talks to src/api.py. All server data is inserted with textContent. */
 "use strict";
 
-// ------------------------------------------------------------------ i18n
 const I18N = {
   en: {
     tagline: "Speech enhancement for noise-robust recognition in English and Arabic",
@@ -177,8 +175,6 @@ const I18N = {
   },
 };
 
-// Final setup: one ClearSpeechNet (v4, method key clearspeech_net_v4 in the result tables; "clearspeech_net" on the
-// Try-it page). Archived v1-v3 rows stay in the stored result tables but are not shown here.
 const METHODS = ["none", "spectral_gating", "deepfilternet2", "resample_control", "clearspeech_net_v4"];
 const SERIES_VAR = { none: "--s1", spectral_gating: "--s2", deepfilternet2: "--s3", resample_control: "--s4", clearspeech_net: "--s5", clearspeech_net_v4: "--s5", original: "--s1" };
 const MARKERS = { none: "circle", spectral_gating: "square", deepfilternet2: "triangle", resample_control: "diamond",
@@ -187,7 +183,7 @@ const CONDITIONS = ["clean", "snr20", "snr10", "snr0"];
 
 const store = {
   get(k) { try { return localStorage.getItem(k); } catch { return null; } },
-  set(k, v) { try { localStorage.setItem(k, v); } catch { /* storage unavailable */ } },
+  set(k, v) { try { localStorage.setItem(k, v); } catch {  } },
 };
 let uiLang = store.get("cs-ui-lang") === "ar" ? "ar" : "en";
 const t = (k) => (I18N[uiLang][k] ?? I18N.en[k] ?? k);
@@ -198,7 +194,6 @@ const fmtSigned = (v, d = 1) => (v == null ? "â€“" : `${v > 0 ? "+" : v < 0 ? "â
 const condLabel = (c) => (c === "clean" ? t("c_clean") : `${c.replace("snr", "")} dB`);
 const methodLabel = (m) => t(`m_${m}`);
 const isOurs = (m) => String(m || "").startsWith("clearspeech_net");
-// Results page: keep only the final setup's methods (the stored tables themselves are unchanged).
 const onlyShown = (rep) => {
   const keep = (rows) => (rows || []).filter((r) => !r.method || METHODS.includes(r.method));
   return { ...rep, summary: keep(rep.summary), comparisons: keep(rep.comparisons), target: keep(rep.target), by_noise: keep(rep.by_noise) };
@@ -228,12 +223,11 @@ async function api(path, options) {
   let res;
   try { res = await fetch(path, options); } catch { throw new Error(t("err_network")); }
   let body = null;
-  try { body = await res.json(); } catch { /* non-JSON */ }
+  try { body = await res.json(); } catch {  }
   if (!res.ok) throw new Error((body && body.detail) || `HTTP ${res.status}`);
   return body;
 }
 
-// ------------------------------------------------------------------ shell: language, theme, routing
 function applyI18n() {
   document.documentElement.lang = uiLang;
   document.documentElement.dir = uiLang === "ar" ? "rtl" : "ltr";
@@ -267,7 +261,6 @@ $("#theme").addEventListener("click", () => {
 });
 matchMedia("(prefers-color-scheme: dark)").addEventListener("change", () => { if (report) renderChart(); redrawPlayers(); });
 
-// Only the "Try it" page is shown; the Results and How-it-works pages stay in the markup but are not linked.
 const PAGES = ["try"];
 function route() {
   const page = "try";
@@ -292,9 +285,6 @@ function segmented(container, onChange) {
 }
 const segValue = (container) => container.querySelector('[aria-pressed="true"]')?.dataset.value;
 
-// ------------------------------------------------------------------ waveform players
-// Each audio version is drawn as a waveform you can play and scrub: the visible difference between
-// the noisy original and the cleaned versions is the point of the demo.
 const players = new Set();
 const peaksCache = new Map();
 const reduceMotion = matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -397,7 +387,6 @@ function wavePlayer(src, colorVar, label) {
   return root;
 }
 
-// ------------------------------------------------------------------ TRY IT
 let currentFile = null;
 let recorder = null;
 let lastTry = null;
@@ -524,7 +513,6 @@ function renderTry(res) {
   }
 }
 
-// Web-app loop guard (src/asr_guard.py): the recognizer repeated itself, so it was decoded once more.
 function repetitionNote(rep, dir) {
   if (!rep || !rep.detected) return null;
   const fp = rep.first_pass || {};
@@ -567,8 +555,6 @@ function versionCard(v, base, dir, featured) {
   return el("article", { class: `version${featured ? " featured" : ""}`, style: `--vc:var(${colorVar})` }, side, main);
 }
 
-// ------------------------------------------------------------------ hero: noisy -> clean sweep
-// An illustration, not data: a synthetic utterance whose noisy part turns clean as the scan line passes.
 function heroWave() {
   const c = $("#hero-wave");
   if (!c) return;
@@ -598,7 +584,6 @@ function heroWave() {
     const slot = (w - 2 * padX) / N, bw = Math.max(1.5, slot * 0.58);
     const sx = padX + split * (w - 2 * padX);
 
-    // centre line + time ticks
     ctx.fillStyle = "rgba(160,180,215,.16)";
     ctx.fillRect(padX, Math.round(mid), w - 2 * padX, 1);
     for (let k = 0; k <= 20; k++) {
@@ -621,7 +606,6 @@ function heroWave() {
       bar(x, mid - bh, bw, bh * 2);
     }
 
-    // scan line with glow and model tag
     const glow = ctx.createLinearGradient(sx - 70, 0, sx, 0);
     glow.addColorStop(0, "rgba(111,140,255,0)"); glow.addColorStop(1, "rgba(111,140,255,.26)");
     ctx.fillStyle = glow; ctx.fillRect(sx - 70, top - 6, 70, bottom - top + 12);
@@ -645,14 +629,12 @@ function heroWave() {
   if (document.fonts) document.fonts.ready.then(draw);
 }
 
-// hero call-to-action: scroll to the studio instead of changing the route
 $("#cta-try").addEventListener("click", (e) => {
   e.preventDefault();
   $("#try-form").scrollIntoView({ behavior: reduceMotion ? "auto" : "smooth", block: "start" });
   setTimeout(() => $("#dropzone").focus?.(), 400);
 });
 
-// ------------------------------------------------------------------ RESULTS
 let runsLoaded = false;
 let report = null;
 let examples = null;
@@ -809,7 +791,6 @@ function renderChart() {
     });
   }
 
-  // hover layer: crosshair snaps to the nearest condition; tooltip lists every series
   const cross = svgEl("line", { class: "crosshair", y1: m.top, y2: m.top + ih, visibility: "hidden" });
   svg.append(cross);
   const hit = svgEl("rect", { x: m.left, y: m.top, width: iw, height: ih, fill: "transparent", tabindex: "0", "aria-label": t("chart_title") });
@@ -968,7 +949,6 @@ segmented($("#ex-cond"), async (c) => {
 });
 $("#ex-more").addEventListener("click", () => { exShown += 6; renderExamples(); });
 
-// ------------------------------------------------------------------ HOW IT WORKS
 let info = null;
 async function loadInfo() {
   try { info = await api("/api/info"); renderHow(); } catch (err) {
@@ -1024,11 +1004,9 @@ function renderHow() {
   $("#rules").replaceChildren(...["r1", "r2", "r3", "r4", "r5", "r6", "r7"].map((k) => el("div", { class: "rule" }, check(), el("span", { text: t(k) }))));
 }
 
-// ------------------------------------------------------------------ boot
 applyI18n();
 route();
 heroWave();
-// enable "our model" only when a trained checkpoint exists
 (async () => {
   try {
     if (!info) info = await api("/api/info");
@@ -1040,5 +1018,5 @@ heroWave();
       if (!ok) $(desc).dataset.i18n = "cs_missing";
     }
     applyI18n();
-  } catch { /* server unreachable: shown on submit */ }
+  } catch {  }
 })();

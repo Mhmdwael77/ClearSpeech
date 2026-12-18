@@ -18,7 +18,6 @@ def test_english(raw, expected):
 
 def test_arabic_default_pipeline():
     norm = get_normalizer("ar")
-    # diacritics + tatweel + Arabic punctuation removed, whitespace collapsed
     assert norm("لم يبدُ لي ذلك منطقياً؛ بالتأكيد   لم يكن عادلاً.") == "لم يبد لي ذلك منطقيا بالتأكيد لم يكن عادلا"
     assert norm("العـــربية") == "العربية"
     assert norm("ماذا؟ «نعم»، حسناً") == "ماذا نعم حسنا"
@@ -42,7 +41,6 @@ def test_arabic_keep_diacritics_option_does_not_strip_them_as_punctuation():
 
 
 def test_arabic_presentation_forms_nfkc():
-    # U+FEFB (lam-alef ligature) -> U+0644 U+0627
     assert ArabicNormalizer()("ﻻ") == "لا"
 
 

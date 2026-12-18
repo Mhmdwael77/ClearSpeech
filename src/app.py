@@ -66,7 +66,7 @@ def read_upload(path: str) -> np.ndarray:
 
         try:
             audio = whisper.load_audio(path, SR)
-        except Exception as exc:  # FFmpeg missing or undecodable file
+        except Exception as exc:
             raise AudioLoadError(f"Could not decode the uploaded file: {exc}") from exc
     if audio.size == 0 or not np.any(audio):
         raise AudioLoadError("The uploaded recording is empty or silent.")
@@ -122,11 +122,9 @@ def analyze(audio_path: str | None, language: str, use_sg: bool = True, use_df: 
     normalize = get_normalizer(language, _cfg()["evaluation"]["normalization"].get(language, {}))
     rows, audio_paths = [], {}
     roles = getattr(transcriber, "supports_roles", False)
-    # baselines first, ours last: at most one recognizer swap per request on the 4 GB GPU
     for label, (sig, enh_t, path) in versions.items():
         role = "ours" if label == OURS_LABEL else "baseline"
         kw = {"role": role} if roles else {}
-        # length cap + repetition-loop detection and one retry (web app only, src/asr_guard.py)
         res = guarded_transcribe(transcriber, sig, audio_path=path, language=language, role=kw.get("role"))
         audio_paths[label] = path
         row = {"Version": label, "ASR": asr_name(language, role) if roles else None,

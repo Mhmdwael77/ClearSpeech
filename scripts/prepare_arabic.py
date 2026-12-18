@@ -29,8 +29,8 @@ import soundfile as sf
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
-from src.audio_io import load_audio, save_audio  # noqa: E402
-from src.dataset import Utterance, load_common_voice, read_fleurs_tsv, select_balanced  # noqa: E402
+from src.audio_io import load_audio, save_audio
+from src.dataset import Utterance, load_common_voice, read_fleurs_tsv, select_balanced
 
 FLEURS_REPO = "google/fleurs"
 FLEURS_REVISION = "70bb2e84b976b7e960aa89f1c648e09c59f894dd"
@@ -53,7 +53,7 @@ def prepare_fleurs(out_root: Path, pool_size: int, seed: int, splits=("dev", "te
         tsv_local = hf_hub_download(FLEURS_REPO, f"data/{FLEURS_LANG}/{split}.tsv",
                                     repo_type="dataset", revision=FLEURS_REVISION)
         tsv_out = out_root / f"{split}.tsv"
-        tsv_out.write_bytes(Path(tsv_local).read_bytes())  # preserve original metadata verbatim
+        tsv_out.write_bytes(Path(tsv_local).read_bytes())
         rows = read_fleurs_tsv(tsv_out)
         pseudo = [Utterance(utterance_id=Path(r["file_name"]).stem, speaker_id="",
                             audio_path=Path(r["file_name"]), reference_text=r["raw_transcription"],
@@ -62,7 +62,7 @@ def prepare_fleurs(out_root: Path, pool_size: int, seed: int, splits=("dev", "te
         pool = select_balanced(pseudo, pool_size, max_per_group=max_per_sentence, seed=seed, max_duration_s=25.0)
         wanted = {u.audio_path.name for u in pool}
         if selection == "archive_order":
-            wanted = set()  # decided while streaming
+            wanted = set()
             eligible = {u.audio_path.name: u.chapter_id for u in pseudo if (u.duration_s or 0) <= 25.0}
             per_sentence: dict[str, int] = {}
         split_dir = out_root / split
@@ -72,18 +72,18 @@ def prepare_fleurs(out_root: Path, pool_size: int, seed: int, splits=("dev", "te
         if todo or selection == "archive_order":
             url = hf_hub_url(FLEURS_REPO, f"data/{FLEURS_LANG}/audio/{split}.tar.gz",
                              repo_type="dataset", revision=FLEURS_REVISION)
-            if selection == "archive_order":  # resume: clips already on disk count towards the pool
+            if selection == "archive_order":
                 for f in sorted(split_dir.glob("*.wav")):
                     if f.name in eligible and per_sentence.get(eligible[f.name], 0) < max_per_sentence:
                         wanted.add(f.name)
                         per_sentence[eligible[f.name]] = per_sentence.get(eligible[f.name], 0) + 1
-            for attempt in range(1, 6):  # the stream can drop on slow links: restart, skipping finished clips
+            for attempt in range(1, 6):
                 try:
                     _stream_fleurs(url, split_dir, selection, eligible if selection == "archive_order" else None,
                                    per_sentence if selection == "archive_order" else None,
                                    wanted, todo, pool_size, max_per_sentence)
                     break
-                except Exception as exc:  # network errors: requests / urllib3 / tarfile read errors
+                except Exception as exc:
                     print(f"  stream interrupted ({type(exc).__name__}); retry {attempt}/5 "
                           f"with {len(wanted) if selection == 'archive_order' else len(todo)} clips done", flush=True)
             else:
@@ -117,8 +117,6 @@ def _stream_fleurs(url, split_dir, selection, eligible, per_sentence, wanted, to
                         continue
                 elif name not in todo:
                     continue
-                # FLEURS WAVs are 32-bit float: read as float (reading float data as
-                # int16 truncates instead of scaling), then store as 16-bit PCM.
                 audio, sr = sf.read(io.BytesIO(tar.extractfile(m).read()), dtype="float32")
                 if not np.any(audio):
                     print(f"WARNING: {name} is all zeros in the source archive")

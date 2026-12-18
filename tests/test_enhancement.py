@@ -23,8 +23,8 @@ def test_spectral_gating_reduces_noise_and_keeps_length(stationary):
     x = NOISY.copy()
     out = SpectralGating(stationary=stationary, prop_decrease=1.0).enhance(x)
     assert out.shape == x.shape and out.dtype == np.float32 and np.all(np.isfinite(out))
-    assert np.array_equal(x, NOISY)  # input preserved
-    gaps = CLEAN == 0  # noise-only regions: gating must attenuate them
+    assert np.array_equal(x, NOISY)
+    gaps = CLEAN == 0
     assert np.mean(out[gaps] ** 2) < 0.5 * np.mean(NOISY[gaps] ** 2)
 
 
@@ -38,14 +38,11 @@ def test_spectral_gating_param_validation():
 def test_resample_control_is_near_transparent_in_band():
     out = ResampleControl(48000).enhance(CLEAN)
     assert out.shape == CLEAN.shape
-    # mid-band content survives the 16k->48k->16k round trip almost unchanged
-    inner = slice(100, -100)  # ignore filter edge effects
+    inner = slice(100, -100)
     assert measure_snr_db(CLEAN[inner], out[inner] - CLEAN[inner]) > 40
 
 
 def test_resample_control_is_not_assumed_lossless():
-    # Broadband (white) noise loses some energy near Nyquist in the anti-aliasing filters;
-    # this is exactly why the control condition exists.
     out = ResampleControl(48000).enhance(NOISY)
     assert 10 < measure_snr_db(NOISY, out - NOISY) < 60
 
@@ -82,7 +79,7 @@ def test_deepfilternet2_improves_signal_snr_on_real_mixture(dfnet):
     gains = []
     for r in rows:
         clean, noisy = load_audio(r["clean_path"]), load_audio(r["mixture_path"])
-        clean = clean * float(r["clip_scale"])  # reference speech as contained in the mixture
+        clean = clean * float(r["clip_scale"])
         enh = dfnet.enhance(noisy)
         gains.append(measure_snr_db(clean, enh - clean) - measure_snr_db(clean, noisy - clean))
     assert np.mean(gains) > 0, gains

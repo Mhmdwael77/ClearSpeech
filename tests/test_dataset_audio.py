@@ -48,7 +48,7 @@ def _make_common_voice(root):
 
 def test_common_voice_uses_validated_clips_and_client_ids(tmp_path):
     utts = load_common_voice(_make_common_voice(tmp_path), "dev")
-    assert [u.utterance_id for u in utts] == ["c1", "c2"]            # c3 not validated
+    assert [u.utterance_id for u in utts] == ["c1", "c2"]
     assert {u.speaker_id for u in utts} == {"spkA"}
     assert utts[0].reference_text == "مرحبا بكم" and utts[0].dataset == "common_voice"
     with pytest.raises(FileNotFoundError):
@@ -62,7 +62,7 @@ def test_fleurs_loader(tmp_path):
         "7\t111.wav\tنص، أصلي.\tنص أصلي\tن ص |\t16000\tFEMALE\n"
         "8\t222.wav\tمفقود\tمفقود\tx\t16000\tMALE\n", encoding="utf-8")
     utts = load_fleurs(tmp_path, "dev")
-    assert len(utts) == 1                                           # missing audio skipped
+    assert len(utts) == 1
     u = utts[0]
     assert u.reference_text == "نص، أصلي." and u.speaker_id == "" and u.chapter_id == "7"
 

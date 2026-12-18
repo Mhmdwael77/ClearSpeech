@@ -18,9 +18,9 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
-from src.audio_io import audio_info  # noqa: E402
-from src.config import load_config, noise_manifest_path  # noqa: E402
-from src.noise import (NoiseFile, audit_noise_separation, inventory_hf, inventory_local,  # noqa: E402
+from src.audio_io import audio_info
+from src.config import load_config, noise_manifest_path
+from src.noise import (NoiseFile, audit_noise_separation, inventory_hf, inventory_local,
                        split_noise, write_noise_manifest)
 
 

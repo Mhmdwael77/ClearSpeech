@@ -14,8 +14,8 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
-from src.config import load_config  # noqa: E402
-from src.training import train  # noqa: E402
+from src.config import load_config
+from src.training import train
 
 
 def main(argv=None) -> int:

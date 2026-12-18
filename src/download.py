@@ -21,7 +21,7 @@ from pathlib import Path
 os.environ.setdefault("HF_HUB_DOWNLOAD_TIMEOUT", "60")
 os.environ.setdefault("HF_HUB_DISABLE_XET", "1")
 
-CACHE = Path(os.environ.get("CLEARSPEECH_DATA_DIR", "data")) / "cache" / "hf"  # keep downloads out of synced folders if needed
+CACHE = Path(os.environ.get("CLEARSPEECH_DATA_DIR", "data")) / "cache" / "hf"
 
 
 class ManualStepRequired(RuntimeError):
@@ -105,7 +105,7 @@ def hf_download(repo: str, filename: str, revision: str, repo_type: str = "datas
                     raise ManualStepRequired(f"HTTP {r.status_code} for {repo}/{filename}: request access on "
                                              f"https://huggingface.co/datasets/{repo}, then `huggingface-cli login`.")
                 r.raise_for_status()
-                if have and r.status_code != 206:  # server ignored Range: start over
+                if have and r.status_code != 206:
                     part.unlink()
                     have = 0
                 with open(part, "ab") as fh:
@@ -114,7 +114,7 @@ def hf_download(repo: str, filename: str, revision: str, repo_type: str = "datas
             delay = 5.0
         except ManualStepRequired:
             raise
-        except Exception as exc:  # network trouble: keep the .part and resume
+        except Exception as exc:
             if attempt >= max_retries:
                 raise RuntimeError(f"{repo}/{filename}: failed after {attempt} attempts ({exc})") from exc
             got = part.stat().st_size if part.exists() else 0
@@ -144,7 +144,7 @@ class ResumableHTTPReader(io.RawIOBase):
         tok = _token(token)
         self.headers = {"Authorization": f"Bearer {tok}"} if tok else {}
         self.pos, self.resp, self.it, self.buf, self.retries = 0, None, None, b"", 0
-        self.total: int | None = None  # full size, learned from the first response
+        self.total: int | None = None
 
     def readable(self):
         return True
@@ -177,8 +177,7 @@ class ResumableHTTPReader(io.RawIOBase):
                 self.buf = next(self.it)
             except StopIteration:
                 if self.total is None or self.pos >= self.total:
-                    return 0  # genuine end of file
-                # the connection ended early without an error: reconnect from the current byte
+                    return 0
                 self.retries += 1
                 if self.retries > self.max_retries:
                     raise RuntimeError(f"stream ended early {self.retries} times at byte {self.pos}")
