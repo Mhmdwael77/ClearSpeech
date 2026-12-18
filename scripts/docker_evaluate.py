@@ -8,7 +8,11 @@
   4. shows the training curves of ClearSpeechNet v4;
   5. prints an error analysis (substitutions / deletions / insertions, noise categories, worst examples).
 
-Figures and CSVs are written to /app/outputs (mount it with -v to keep them).
+  6. runs ClearSpeech ASR (our Egyptian Arabic recognizer) on the same Arabic test clips, next to Whisper Small;
+  7. transcribes any audio file found in /data with Whisper Small and ClearSpeech ASR.
+
+Everything is written to /out (OUT_DIR): CSVs, figures and summary.md with all printed tables.
+Nothing is written under /app; caches live in /tmp.
 Settings: N_UTTS (utterances per language, default 1 so the run stays well under 5 min on a laptop CPU, max 10).
 """
 from __future__ import annotations
@@ -46,9 +50,34 @@ SR = 16_000
 CONDITIONS = ["clean", "snr10", "snr0"]
 METHODS = {"none": "No enhancement (Whisper Small only)", "clearspeech_net_v4": "Ours: ClearSpeechNet v4 + Whisper Small"}
 REPORT = ROOT / "results/experiments/2026-12-04_v2/report"
+WHISPER_DIR = os.environ.get("WHISPER_DIR", str(ROOT / "models/whisper"))
+DATA = Path(os.environ.get("DATA_DIR", "/data"))
+AUDIO_EXT = {".wav", ".flac", ".mp3", ".ogg", ".m4a", ".webm"}
+MAX_DATA_FILES = int(os.environ.get("MAX_DATA_FILES", "10"))
 HISTORY = ROOT / "models/v4/clearspeech_net_v4/history.csv"
-OUT = ROOT / "outputs"
+OUT = Path(os.environ.get("OUT_DIR", "/out"))
 LANG_NAME = {"en": "English (LibriSpeech test-clean)", "ar": "Arabic (FLEURS ar_eg test)"}
+
+
+class Tee:
+    """Print to the console and to /out/summary.md."""
+
+    def __init__(self, path: Path):
+        self.console, self.file = sys.stdout, open(path, "w", encoding="utf-8")
+        self.file.write("# ClearSpeech - evaluation summary\n\n```text\n")
+
+    def write(self, text: str) -> int:
+        self.console.write(text)
+        self.file.write(text.replace("\r", "\n"))
+        return len(text)
+
+    def flush(self) -> None:
+        self.console.flush()
+        self.file.flush()
+
+    def close(self) -> None:
+        self.file.write("\n```\n")
+        self.file.close()
 
 
 def banner(title: str) -> None:
@@ -76,7 +105,9 @@ def corpus(df: pd.DataFrame) -> pd.Series:
 def live_evaluation(cfg: dict, n_utts: int) -> pd.DataFrame:
     banner("1. Loading the saved models (CPU, no training)")
     dec = dict(cfg["asr"]["decoding"], language="en")
-    asr = WhisperTranscriber(model_name="small", device="cpu", decoding=DecodingConfig(**dec), warmup=True)
+    root = WHISPER_DIR if Path(WHISPER_DIR, "small.pt").is_file() else None
+    asr = WhisperTranscriber(model_name="small", device="cpu", decoding=DecodingConfig(**dec), warmup=True,
+                             download_root=root)
     print(f"  Whisper Small loaded (frozen, beam={dec['beam_size']}, temperature={dec['temperature']})")
     floors = json.loads((ROOT / "configs/tuned/v2/clearspeech_net_v4.json").read_text(encoding="utf-8"))["languages"]
     enh = ClearSpeechNetEnhancer(checkpoint=ROOT / "models/v4/clearspeech_net_v4/best.pt", device="cpu",
@@ -116,7 +147,6 @@ def live_evaluation(cfg: dict, n_utts: int) -> pd.DataFrame:
             print(f"\r  {lang}: {i}/{len(part)} transcriptions  ({time.perf_counter() - t0:5.0f} s)", end="", flush=True)
         print()
     df = pd.DataFrame(rows)
-    OUT.mkdir(exist_ok=True)
     df.to_csv(OUT / "live_test_predictions.csv", index=False, encoding="utf-8")
 
     for lang in ("en", "ar"):
@@ -131,7 +161,7 @@ def live_evaluation(cfg: dict, n_utts: int) -> pd.DataFrame:
     print(f"\n  Transcripts identical to the recorded full run: {100 * same:.1f}% "
           "(the recorded run used a GPU in fp16; CPU fp32 can change a word in a few files).")
     print(f"  Live evaluation time: {time.perf_counter() - t0:.0f} s")
-    return df
+    return df, asr
 
 
 def recorded_results() -> None:
@@ -172,7 +202,7 @@ def training_curves() -> None:
         a.axvline(best.epoch, ls="--", c="grey"); a.set_xlabel("epoch"); a.grid(alpha=0.3)
     fig.tight_layout()
     fig.savefig(OUT / "training_curves_clearspeech_net_v4.png", dpi=120)
-    print(f"  Figure saved: outputs/training_curves_clearspeech_net_v4.png")
+    print(f"  Figure saved: {OUT / 'training_curves_clearspeech_net_v4.png'}")
 
 
 def error_analysis(df: pd.DataFrame) -> None:
@@ -206,18 +236,119 @@ def error_analysis(df: pd.DataFrame) -> None:
         print(f"    OURS: {g.loc['clearspeech_net_v4', 'prediction'][:150]}")
 
 
+def data_files() -> list[Path]:
+    if not DATA.is_dir():
+        return []
+    return sorted(f for f in DATA.rglob("*") if f.is_file() and f.suffix.lower() in AUDIO_EXT)
+
+
+def transcribe_data_whisper(asr) -> list[dict]:
+    banner(f"6. Audio files in {DATA} - Whisper Small")
+    files = data_files()
+    if not files:
+        print(f"  No audio files in {DATA} (wav/flac/mp3/ogg/m4a/webm): nothing to transcribe, continuing.")
+        return []
+    if len(files) > MAX_DATA_FILES:
+        print(f"  {len(files)} files found; transcribing the first {MAX_DATA_FILES} (MAX_DATA_FILES).")
+        files = files[:MAX_DATA_FILES]
+    rows = []
+    for f in files:
+        row = {"file": str(f.relative_to(DATA)), "duration_s": None, "detected_language": None,
+               "whisper_small": None, "clearspeech_asr": None, "error": ""}
+        try:
+            audio = load_audio(f, SR)
+            row["duration_s"] = round(len(audio) / SR, 2)
+            lid = asr.detect_language(audio)["language"]
+            lang = lid if lid in ("en", "ar") else "ar"
+            row["detected_language"] = lid
+            res = asr.transcribe_array(audio, audio_path=str(f), language=lang)
+            row["whisper_small"] = res.text if res.ok else ""
+            row["error"] = res.error or ""
+            print(f"  {row['file']} ({row['duration_s']} s, language {lid}): {row['whisper_small'][:120]}")
+        except Exception as exc:
+            row["error"] = f"{type(exc).__name__}: {exc}"
+            print(f"  {row['file']}: could not read ({row['error']})")
+        rows.append(row)
+    return rows
+
+
+def clearspeech_asr_step(cfg: dict, live: pd.DataFrame, data_rows: list[dict]) -> None:
+    banner("7. ClearSpeech ASR (ours: Whisper Large-v3 Turbo + Egyptian Arabic LoRA) - Arabic, CPU")
+    from src.clearspeech_asr import ClearSpeechASRTranscriber
+
+    t0 = time.perf_counter()
+    e = cfg["clearspeech_asr"]
+    asr = ClearSpeechASRTranscriber(adapter_dir=ROOT / "models/clearspeech_asr/adapter", base=e["base_model"],
+                                    revision=e["revision"], device="cpu", cache_dir=os.environ.get("HF_HUB_CACHE"),
+                                    warmup=False)
+    print(f"  loaded in {time.perf_counter() - t0:.0f} s (beam 5, one 30 s window)")
+    normalize = get_normalizer("ar", cfg["evaluation"]["normalization"]["ar"])
+    subset = pd.read_csv(ROOT / "docker/data/subset_test.csv", keep_default_na=False)
+    clips = live[(live.language == "ar") & (live.method == "none")]
+    rows = []
+    for r in clips.itertuples():
+        src = subset[(subset.utterance_id == r.utterance_id) & (subset.condition == r.condition)
+                     & (subset.method == "none")].iloc[0]
+        res = asr.transcribe_array(load_audio(ROOT / "docker" / src.audio, SR), language="ar")
+        hyp = normalize(res.text)
+        s = score_utterance(r.reference, hyp)
+        rows.append(dict(utterance_id=r.utterance_id, condition=r.condition, reference=r.reference,
+                         whisper_small=r.prediction, clearspeech_asr=hyp, wer_whisper_small=r.wer,
+                         wer_clearspeech_asr=s.wer, reference_word_count=s.words.ref_length,
+                         errors_clearspeech_asr=s.words.substitutions + s.words.deletions + s.words.insertions,
+                         asr_time_s=round(res.inference_time_s, 1)))
+        print(f"  {r.utterance_id} {r.condition:6s} WER Whisper Small {100 * r.wer:5.1f}% | "
+              f"ClearSpeech ASR {100 * s.wer:5.1f}%  ({res.inference_time_s:.0f} s)")
+    d = pd.DataFrame(rows)
+    d.to_csv(OUT / "clearspeech_asr_live_test.csv", index=False, encoding="utf-8")
+    if len(d):
+        ws = (d.wer_whisper_small * d.reference_word_count).sum() / d.reference_word_count.sum()
+        ca = d.errors_clearspeech_asr.sum() / d.reference_word_count.sum()
+        print(f"\n  Live Arabic test clips, corpus WER: Whisper Small {100 * ws:.2f}% | ClearSpeech ASR {100 * ca:.2f}%")
+    rec = ROOT / "docker/data/clearspeech_asr_test_summary.csv"
+    if rec.is_file():
+        t = pd.read_csv(rec)
+        piv = (100 * t.pivot_table(index="method_label", columns="condition", values="wer")).round(2)
+        piv = piv[[c for c in ["clean", "snr20", "snr10", "snr0"] if c in piv.columns]]
+        print("\n  Full Arabic TEST set (200 utterances x 4 conditions, recorded GPU run), ClearSpeech ASR WER %:")
+        print(piv.to_string())
+    if data_rows:
+        print(f"\n  Audio files in {DATA} - ClearSpeech ASR (Arabic):")
+        for row in data_rows:
+            if row["duration_s"] is None:
+                continue
+            res = asr.transcribe_array(load_audio(DATA / row["file"], SR), language="ar")
+            row["clearspeech_asr"] = res.text if res.ok else ""
+            note = " (only the first 30 s)" if row["duration_s"] > 30 else ""
+            print(f"  {row['file']}{note}: {row['clearspeech_asr'][:120]}")
+        pd.DataFrame(data_rows).to_csv(OUT / "data_transcripts.csv", index=False, encoding="utf-8")
+        print(f"  Saved: {OUT / 'data_transcripts.csv'}")
+    print(f"  ClearSpeech ASR step time: {time.perf_counter() - t0:.0f} s")
+
+
 def main() -> int:
     start = time.perf_counter()
+    OUT.mkdir(parents=True, exist_ok=True)
+    tee = Tee(OUT / "summary.md")
+    sys.stdout = tee
     set_seed()
     n_utts = max(1, min(10, int(os.environ.get("N_UTTS", "1"))))
     cfg = load_config("configs/clearspeech.yaml")
     banner("ClearSpeech - does speech enhancement help Whisper in noise? (DSAI 456, Zewail City)")
     print(f"  CPU only | seed {SEED} | torch {torch.__version__} | GPU available: {torch.cuda.is_available()}")
-    df = live_evaluation(cfg, n_utts)
+    df, whisper_small = live_evaluation(cfg, n_utts)
     recorded_results()
     training_curves()
     error_analysis(df)
-    banner(f"Done in {time.perf_counter() - start:.0f} s. Outputs in /app/outputs")
+    data_rows = transcribe_data_whisper(whisper_small)
+    del whisper_small
+    import gc
+
+    gc.collect()
+    clearspeech_asr_step(cfg, df, data_rows)
+    banner(f"Done in {time.perf_counter() - start:.0f} s. Outputs in {OUT}")
+    sys.stdout = tee.console
+    tee.close()
     return 0
 
 
