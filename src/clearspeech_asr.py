@@ -58,7 +58,10 @@ class ClearSpeechASRTranscriber:
     supports_overrides = True
 
     def __init__(self, adapter_dir: str | Path = ADAPTER, base: str = BASE, revision: str = REVISION,
-                 device: str = "auto", cache_dir: str | None = None, warmup: bool = True):
+                 device: str = "auto", cache_dir: str | None = None, warmup: bool = True,
+                 extra_adapter: str | Path | None = None):
+        """``extra_adapter`` (optional, experiments only): a second LoRA merged on top of the first,
+        e.g. the encoder-only noise-robust adapter of scripts/train_clearspeech_asr_encoder_distill.py."""
         from peft import PeftModel
         from transformers import WhisperForConditionalGeneration, WhisperProcessor
 
@@ -77,6 +80,9 @@ class ClearSpeechASRTranscriber:
         model = WhisperForConditionalGeneration.from_pretrained(base, revision=revision, torch_dtype=self.dtype,
                                                                 cache_dir=self.cache_dir)
         model = PeftModel.from_pretrained(model, str(self.adapter_dir)).merge_and_unload()
+        self.extra_adapter = Path(extra_adapter) if extra_adapter else None
+        if self.extra_adapter is not None:
+            model = PeftModel.from_pretrained(model, str(self.extra_adapter)).merge_and_unload()
         self.model = model.to(self.device).eval()
         for p in self.model.parameters():  # inference only
             p.requires_grad_(False)
@@ -169,7 +175,8 @@ class ClearSpeechASRTranscriber:
 
     def checkpoint_info(self) -> dict:
         """Same keys as WhisperTranscriber.checkpoint_info (used by src.experiment rows)."""
-        return {"checkpoint": f"clearspeech_asr:{self.adapter_dir.name}",
+        extra = f"+{self.extra_adapter.parent.name}/{self.extra_adapter.name}" if self.extra_adapter else ""
+        return {"checkpoint": f"clearspeech_asr:{self.adapter_dir.name}{extra}",
                 "checkpoint_url": f"{self.base}@{self.revision} + {self.adapter_dir.as_posix()}",
                 "checkpoint_sha256": ""}
 

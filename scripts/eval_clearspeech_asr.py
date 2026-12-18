@@ -47,6 +47,7 @@ def summarize(rows: pd.DataFrame) -> pd.DataFrame:
 def main(argv=None) -> int:
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     p.add_argument("--adapter", required=True)
+    p.add_argument("--extra-adapter", default=None, help="second LoRA merged on top (encoder-distilled adapter)")
     p.add_argument("--tag", required=True, help="name of this adapter in the output files, e.g. base, noise_v1")
     p.add_argument("--part", default="dev", choices=["dev", "test"])
     p.add_argument("--methods", nargs="+", default=["none", "clearspeech_net_v4"])
@@ -62,7 +63,8 @@ def main(argv=None) -> int:
     adapter = Path(a.adapter)
     adapter = adapter if adapter.is_absolute() else ROOT / adapter
     asr = ClearSpeechASRTranscriber(adapter_dir=adapter, base=e["base_model"], revision=e["revision"],
-                                    device=e.get("device", "auto"), cache_dir=e.get("cache_dir"))
+                                    device=e.get("device", "auto"), cache_dir=e.get("cache_dir"),
+                                    extra_adapter=a.extra_adapter)
     stamp = datetime.now().strftime("%Y%m%d_%H%M%S")
     (run_dir / f"environment_{a.tag}_{a.part}_{stamp}.json").write_text(
         json.dumps(environment_info(asr), indent=2, default=str), encoding="utf-8")
