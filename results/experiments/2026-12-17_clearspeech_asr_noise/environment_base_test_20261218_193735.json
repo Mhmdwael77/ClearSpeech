@@ -1,0 +1,31 @@
+{
+  "timestamp": "2026-12-18T19:37:35",
+  "python": "3.11.0",
+  "platform": "Windows-10-10.0.26300-SP0",
+  "torch": "2.14.0+cu126",
+  "cuda_available": true,
+  "gpu": "NVIDIA GeForce RTX 3050 Ti Laptop GPU",
+  "whisper": "20250625",
+  "librosa": "0.11.0",
+  "noisereduce": "3.0.3",
+  "asr": {
+    "model_name": "ClearSpeech ASR",
+    "base_model": "openai/whisper-large-v3-turbo",
+    "base_revision": "41f01f3fe87f28c78e2fbf8b568835947dd65ed9",
+    "adapter": "C:\\Users\\moham\\OneDrive\\Desktop\\Speech_project\\models\\clearspeech_asr\\adapter",
+    "lora_rank": 16,
+    "device": "cuda",
+    "dtype": "float16",
+    "decoding": {
+      "language": "ar",
+      "task": "transcribe",
+      "num_beams": 5,
+      "do_sample": false,
+      "return_timestamps": false
+    },
+    "window_s": 30,
+    "transformers_version": "5.8.0",
+    "peft_version": "0.21.2",
+    "torch_version": "2.14.0+cu126"
+  }
+}
