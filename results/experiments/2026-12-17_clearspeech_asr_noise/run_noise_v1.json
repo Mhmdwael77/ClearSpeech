@@ -1,0 +1,28 @@
+{
+  "adapter_start": "C:/Users/moham/OneDrive/Desktop/Speech_project/models/clearspeech_asr/adapter",
+  "base_model": "openai/whisper-large-v3-turbo",
+  "revision": "41f01f3fe87f28c78e2fbf8b568835947dd65ed9",
+  "trainable_params": 13926400,
+  "train_utterances": 20359,
+  "noise_train_files": 13700,
+  "val_utterances": 150,
+  "val_items": 450,
+  "out": "C:/ClearSpeechData/models/clearspeech_asr_noise_v1",
+  "adapter": "models/clearspeech_asr/adapter",
+  "steps": 1000,
+  "accum": 8,
+  "lr": 0.0001,
+  "warmup": 50,
+  "clean_prob": 0.5,
+  "snr": [
+    -5.0,
+    25.0
+  ],
+  "save_every": 250,
+  "val_utts": 150,
+  "seed": 0,
+  "config": "configs/clearspeech.yaml",
+  "torch": "2.14.0+cu126",
+  "gpu": "NVIDIA GeForce RTX 3050 Ti Laptop GPU",
+  "selection": "lowest mean MASC validation loss (clean, 10 dB, 0 dB); FLEURS dev/test unused"
+}
