@@ -1,0 +1,380 @@
+\documentclass[conference]{IEEEtran}
+
+\usepackage[T1]{fontenc}
+\usepackage{amsmath}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{cite}
+\usepackage{url}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning}
+
+\graphicspath{{figures/}}
+
+\begin{document}
+
+\title{ClearSpeech: Does Speech Enhancement Improve Whisper Recognition of Noisy English and Arabic Speech?}
+
+\author{
+\IEEEauthorblockN{Mohamed Wael}
+\IEEEauthorblockA{ID: 202201445}
+\and
+\IEEEauthorblockN{Hossam Nabil}
+\IEEEauthorblockA{ID: 202202228}
+\and
+\IEEEauthorblockN{Mohammed Ahmed}
+\IEEEauthorblockA{ID: 202201266}
+\and
+\IEEEauthorblockN{Mohamed Islam}
+\IEEEauthorblockA{ID: 202201690}
+}
+
+\maketitle
+
+\begin{abstract}
+We tested whether cleaning noisy speech before automatic speech recognition (ASR) lowers the word error rate (WER) of a frozen Whisper Small model, in English and in Arabic. Clean speech from LibriSpeech and FLEURS Egyptian Arabic was mixed with MUSAN noise at 20, 10 and 0 dB SNR. We compared no enhancement with spectral gating, the pretrained DeepFilterNet2 model, a resampling-only control and ClearSpeechNet, our own 1.35 M-parameter mask-based enhancer trained on about 50 hours of speech and fine-tuned with a Whisper-feature loss. On 200 held-out test utterances per language, no method reached the proposal target of a 10\% relative WER reduction at 10 and 0 dB. ClearSpeechNet v4 stayed within confidence intervals of the unenhanced baseline (English 0 dB: 8.84\% to 8.79\%; Arabic 0 dB: 45.33\% to 44.93\%). DeepFilterNet2 doubled the English 0 dB WER (17.57\%) and raised the Arabic one to 67.48\%, mostly through inserted words. Changing the recogniser mattered far more: ClearSpeech-ASR, our LoRA fine-tune of Whisper Large-v3 Turbo for Egyptian Arabic, lowered Arabic test WER by 19--26\% relative at every noise level (0 dB: 45.33\% to 36.85\%). Better-sounding audio did not mean better recognition; a better-matched recogniser did.
+\end{abstract}
+
+\begin{IEEEkeywords}
+automatic speech recognition, speech enhancement, Whisper, noise robustness, Arabic speech, word error rate
+\end{IEEEkeywords}
+
+\section{Introduction}
+
+ASR systems are used in places that are rarely quiet: streets, cafés, offices and cars. Large pretrained models such as Whisper are trained on noisy web audio~\cite{radford2023}, but their accuracy still falls as noise increases. A common idea is to add a speech-enhancement front-end that removes the noise before recognition.
+
+Enhancement models are usually trained to make speech sound clean, not to make it easy to recognise. Removing noise can also remove or distort acoustic cues that the recogniser needs, and an enhancer can add artefacts that the recogniser has never seen.
+
+This project asks: \emph{does enhancing noisy speech before a frozen Whisper Small model lower its WER, and does the answer differ between English and Arabic?} Our working hypothesis, set in the proposal, was a relative WER reduction of at least 10\%, averaged over 10 and 0 dB, for each language on held-out test data.
+
+The contributions of this work are:
+\begin{itemize}
+\item A controlled pipeline in which every enhancer is evaluated with the same noisy audio, the same frozen recogniser, the same text normalisation and the same paired statistics.
+\item ClearSpeechNet, a small enhancer trained by the team, with an ASR-aware fine-tuning stage and a mask floor tuned on development data.
+\item Two controls that are often omitted: enhancement applied to clean speech, and a resampling-only path that isolates the effect of the 16$\to$48$\to$16 kHz conversion used by DeepFilterNet2.
+\item A reproducible CPU evaluation packaged as a Docker image.
+\end{itemize}
+
+\section{Related Work}
+
+Whisper is an encoder--decoder Transformer trained on 680,000 hours of weakly supervised multilingual audio~\cite{radford2023}. Spectral gating estimates a noise profile and attenuates time--frequency bins below a threshold~\cite{sainburg2020}. DeepFilterNet2 is a real-time neural enhancer that predicts deep filters in the frequency domain at 48 kHz~\cite{schroter2022}. Mask-based recurrent enhancers predict a time--frequency gain from noisy features~\cite{wang2018}.
+
+Several studies report that enhancement tuned for perceptual quality can hurt ASR, because it introduces distortions the recogniser was not trained on~\cite{iwamoto2022}. ASR-aware training, which adds a loss on recogniser features, is one proposed remedy. We test both approaches on the same data. LibriSpeech~\cite{panayotov2015}, FLEURS~\cite{conneau2023} and MUSAN~\cite{snyder2015} are standard public corpora for this kind of study.
+
+\section{Data}
+
+\subsection{Evaluation Data}
+
+Table~\ref{tab:data} lists the evaluation data. We used the official development and test partitions of each corpus and selected 200 utterances per language and part. English selection was balanced across speakers, with at most 10 utterances per speaker. FLEURS has no speaker IDs, so the Arabic dev/test separation was audited at the sentence level only (no shared sentences).
+
+\begin{table}[!t]
+\centering
+\caption{Evaluation Data (200 Utterances per Language and Part)}
+\label{tab:data}
+\begin{tabular}{@{}lp{2.3cm}p{2.5cm}@{}}
+\toprule
+Role & Corpus & Split / licence \\
+\midrule
+English speech & LibriSpeech~\cite{panayotov2015} & dev-clean / test-clean, CC BY 4.0 \\
+Arabic speech & FLEURS \texttt{ar\_eg}~\cite{conneau2023} & dev / test, CC BY 4.0 \\
+Noise & MUSAN~\cite{snyder2015} (HF mirror) & background + other noise; 6 files per category per part \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Noise Mixing}
+
+Each utterance received one noise file and one random offset, drawn from a fixed seed and the utterance ID. The same noise segment was reused at every SNR, so the conditions differ only in gain. SNR was computed over the whole utterance and checked to within 0.05 dB. If the peak exceeded 0.99, speech and noise were scaled together, which keeps the SNR unchanged. Development mixtures used only development noise files, and test mixtures only test noise files. Each utterance was evaluated clean and at 20, 10 and 0 dB, giving 800 mixtures per language and part.
+
+\subsection{Training Data for ClearSpeechNet}
+
+ClearSpeechNet v3/v4 was trained on about 50 hours of speech: about 25 hours of LibriSpeech train-clean-100 and about 25 hours of MASC Arabic, mixed on the fly with WHAM! and MUSAN noise. No training speaker, sentence or noise file appears in the evaluation data; the separation was checked by audit scripts. Validation data was held out from the training pool (whole speakers, sentences and noise files), so dev and test were never used for training or checkpoint selection.
+
+\section{Methodology}
+
+Fig.~\ref{fig:pipeline} shows the pipeline. Every path ends in the same frozen recogniser and the same scoring.
+
+\begin{figure*}[!t]
+\centering
+\begin{tikzpicture}[
+  node distance=6mm,
+  box/.style={draw, rounded corners=2pt, minimum width=30mm, minimum height=13mm, align=center, font=\footnotesize},
+  final/.style={box, line width=0.9pt, fill=blue!8},
+  link/.style={-{Stealth[length=2mm]}}
+]
+\node[box] (speech) {\textbf{Clean speech}\\LibriSpeech / FLEURS\\200 utt.\ per part};
+\node[box, right=of speech] (mix) {\textbf{Mix with MUSAN}\\clean, 20, 10, 0 dB\\fixed seeds};
+\node[box, right=of mix] (enh) {\textbf{Enhancer}\\none, spectral gating,\\DFN2, resample, ours};
+\node[box, right=of enh] (asr) {\textbf{Whisper Small}\\frozen, beam 5,\\language fixed};
+\node[final, right=of asr] (score) {\textbf{Score}\\normalise, WER/CER,\\paired bootstrap};
+\node[box, below=10mm of enh] (tune) {\textbf{Tune on DEV only}\\gating settings,\\mask floor};
+\draw[link] (speech) -- (mix);
+\draw[link] (mix) -- (enh);
+\draw[link] (enh) -- (asr);
+\draw[link] (asr) -- (score);
+\draw[link] (tune) -- (enh);
+\end{tikzpicture}
+\caption{Experimental pipeline. Enhancer settings are tuned on development mixtures; the test set is used only for the final comparison.}
+\label{fig:pipeline}
+\end{figure*}
+
+\subsection{Recogniser}
+
+All result tables use one pretrained Whisper Small checkpoint~\cite{radford2023} with frozen weights, for every condition and both languages. Decoding was fixed: \texttt{task=transcribe}, the language set explicitly to English or Arabic, temperature 0 without fallback, beam size 5, and no conditioning on previous text.
+
+\subsection{Enhancement Methods}
+
+\textbf{Spectral gating} (\texttt{noisereduce} 3.0.3~\cite{sainburg2020}) estimates the noise profile from the noisy signal itself, without oracle noise. Its \texttt{stationary} and \texttt{prop\_decrease} settings were chosen per language by WER on development mixtures at 10 and 0 dB.
+
+\textbf{DeepFilterNet2}~\cite{schroter2022} is the official pretrained model. It runs at 48 kHz, so audio is resampled 16$\to$48 kHz, enhanced, and resampled back with soxr.
+
+\textbf{Resampling control} applies the same 16$\to$48$\to$16 kHz conversion without enhancement. It shows whether any change in the DeepFilterNet2 path comes from resampling alone.
+
+\subsection{ClearSpeechNet (Ours)}
+
+ClearSpeechNet works directly at 16 kHz, Whisper's rate. It computes an STFT (Hann window, $n_{\mathrm{fft}}=512$, hop 128) and normalised log-power features, followed by a linear layer, LayerNorm and PReLU. A two-layer bidirectional GRU (hidden size 192) and a sigmoid output layer predict a time--frequency mask. The mask is applied to the noisy STFT, which is inverted with the noisy phase. The model has 1,349,762 parameters.
+
+At inference a \emph{mask floor} limits how strongly any bin is suppressed, because heavy suppression can remove cues that the recogniser needs. The floor was chosen per language on development WER at 10 and 0 dB: 0.8 for English and 0.9 for Arabic. The weights are not changed by this tuning.
+
+The team trained four versions. v1 and v2 used a small pilot set. v3 was trained on the 50-hour set with a compressed spectral loss (0.7 magnitude + 0.3 complex, exponent 0.3), 4 s crops, SNR drawn from $-5$ to 25 dB and 10\% clean samples, using AdamW~\cite{loshchilov2019} with a one-cycle schedule. v4 starts from v3 and adds an ASR-aware term: the distance between frozen Whisper Small encoder features (layers 4, 8 and 12) of enhanced and clean speech, with weight 0.1 and learning rate $5\times10^{-5}$. v4 was selected because it had the lowest English development WER averaged over 10 and 0 dB (10.34\%, against 10.47\% for v3 and 10.73\% without enhancement). Selection did not use test data.
+
+\subsection{Text Normalisation and Metrics}
+
+The same normalisation is applied to references and predictions. English: NFKC, lower case, punctuation removed except word-internal apostrophes. Arabic: NFKC, tatweel and diacritics removed, Arabic-Indic digits mapped to ASCII, punctuation removed. Orthographic merges (alef forms, alef maqsura, taa marbuta) are off, so spelling differences count as errors.
+
+WER and CER are computed at corpus level from summed substitutions (S), deletions (D) and insertions (I), not as a mean of utterance scores. Relative WER reduction is $(\mathrm{WER}_{\mathrm{noisy}}-\mathrm{WER}_{\mathrm{enh}})/\mathrm{WER}_{\mathrm{noisy}}$ at the same condition. 95\% confidence intervals come from a paired bootstrap over utterances (1,000 resamples), and $p$-values are corrected with the Holm method~\cite{holm1979}.
+
+\section{Experimental Setup}
+
+Experiments ran on a laptop with an NVIDIA RTX 3050 Ti (4 GB), Windows 11, Python 3.11, PyTorch 2.14 and CUDA 12.6. Training v3 took 60 epochs and 68 minutes (best epoch 57); fine-tuning v4 took 20 epochs and 36 minutes (best epoch 10). All random seeds were fixed (seed 0). Package versions are pinned in the repository. In total each language and part produced 6,400 scored transcriptions (200 utterances $\times$ 4 conditions $\times$ 8 systems, including the archived versions v1--v3).
+
+\section{Results}
+
+\subsection{Main Comparison}
+
+Table~\ref{tab:main} gives the test WER for each method and condition, and Fig.~\ref{fig:snr} plots WER against SNR. As expected, WER rises as SNR falls in both languages. Arabic WER is much higher than English at every level, because Whisper Small is weaker in Arabic and the Arabic normalisation does not merge spelling variants.
+
+\begin{table}[!t]
+\centering
+\caption{Test WER (\%), 200 Utterances per Language}
+\label{tab:main}
+\begin{tabular}{@{}lrrrr@{}}
+\toprule
+Method & Clean & 20 dB & 10 dB & 0 dB \\
+\midrule
+\multicolumn{5}{@{}l}{\emph{English (LibriSpeech test-clean)}} \\
+No enhancement & 3.36 & 3.38 & 4.32 & 8.84 \\
+Spectral gating & 3.54 & 3.54 & 4.57 & 9.18 \\
+DeepFilterNet2 & 3.33 & 4.07 & 5.39 & 17.57 \\
+Resampling control & 3.38 & 3.45 & 4.41 & 9.21 \\
+\textbf{ClearSpeechNet v4} & 3.36 & 3.40 & 4.32 & \textbf{8.79} \\
+\midrule
+\multicolumn{5}{@{}l}{\emph{Arabic (FLEURS ar\_eg test)}} \\
+No enhancement & 27.07 & 28.03 & 31.83 & 45.33 \\
+Spectral gating & 26.53 & 28.99 & 31.75 & 44.61 \\
+DeepFilterNet2 & 27.09 & 29.05 & 34.58 & 67.48 \\
+Resampling control & 26.45 & 27.95 & 31.43 & 44.88 \\
+\textbf{ClearSpeechNet v4} & 26.72 & 29.10 & 31.83 & 44.93 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[!t]
+\centering
+\includegraphics[width=\linewidth]{wer_vs_snr_en_test.png}\\[2mm]
+\includegraphics[width=\linewidth]{wer_vs_snr_ar_test.png}
+\caption{Test WER against SNR for English (top) and Arabic (bottom).}
+\label{fig:snr}
+\end{figure}
+
+\subsection{Proposal Target and Statistical Tests}
+
+Table~\ref{tab:target} checks the proposal target. No method reached a 10\% relative reduction in either language. ClearSpeechNet v4 gave $+0.26\%$ in English and $+0.44\%$ in Arabic. Its 95\% intervals included zero at both 10 and 0 dB in both languages (English 0 dB: $-3.3\%$ to $+4.5\%$; Arabic 0 dB: $-3.2\%$ to $+4.7\%$), and no difference was significant after Holm correction. In plain terms, our enhancer did no harm on noisy speech but gave no measurable gain.
+
+DeepFilterNet2 was the only method with a significant effect, and the effect was harmful: $-24.9\%$ at 10 dB and $-98.7\%$ at 0 dB in English, $-8.7\%$ and $-48.8\%$ in Arabic (all $p_{\mathrm{Holm}}<0.001$). The resampling control stayed close to the baseline, so the damage comes from the enhancement itself, not from the sample-rate conversion.
+
+\begin{table}[!t]
+\centering
+\caption{Relative WER Reduction on Test (Positive = Better)}
+\label{tab:target}
+\begin{tabular}{@{}lrrr@{}}
+\toprule
+Method & 10 dB & 0 dB & Mean \\
+\midrule
+\multicolumn{4}{@{}l}{\emph{English}} \\
+Spectral gating & $-5.8\%$ & $-3.9\%$ & $-4.8\%$ \\
+DeepFilterNet2 & $-24.9\%$ & $-98.7\%$ & $-61.8\%$ \\
+Resampling control & $-2.1\%$ & $-4.1\%$ & $-3.1\%$ \\
+ClearSpeechNet v4 & $0.0\%$ & $+0.5\%$ & $+0.3\%$ \\
+\midrule
+\multicolumn{4}{@{}l}{\emph{Arabic}} \\
+Spectral gating & $+0.3\%$ & $+1.6\%$ & $+0.9\%$ \\
+DeepFilterNet2 & $-8.7\%$ & $-48.8\%$ & $-28.8\%$ \\
+Resampling control & $+1.3\%$ & $+1.0\%$ & $+1.1\%$ \\
+ClearSpeechNet v4 & $0.0\%$ & $+0.9\%$ & $+0.4\%$ \\
+\midrule
+Target & \multicolumn{3}{r}{$\geq +10\%$ (not met)} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Effect on Clean Speech}
+
+Enhancers were also applied to clean speech. ClearSpeechNet v4 left clean English unchanged (3.36\%) and clean Arabic almost unchanged (27.07\% to 26.72\%). The high mask floors mean the model mostly passes clean speech through.
+
+\subsection{Training Curves}
+
+Fig.~\ref{fig:curves} shows the v4 fine-tuning. The total validation loss (spectral loss plus 0.1 times the Whisper feature distance) reached its minimum at epoch 10, which is the saved checkpoint. Over the same epochs the Whisper feature distance fell from 0.544 to 0.502, while the SI-SDR improvement dropped slightly, from 4.79 to 4.63 dB. The ASR-aware term therefore traded a little signal quality for audio that is closer to clean speech in Whisper's feature space. After epoch 12 the feature distance rose again, so later checkpoints were not kept. The small change in features did not translate into a lower WER.
+
+\begin{figure*}[!t]
+\centering
+\includegraphics[width=0.85\textwidth]{training_curves_v4.png}
+\caption{ClearSpeechNet v4 fine-tuning (validation data from the training pool). The dashed line marks the saved checkpoint (epoch 10).}
+\label{fig:curves}
+\end{figure*}
+
+\section{Error Analysis}
+
+\subsection{Error Types}
+
+Table~\ref{tab:sdi} splits the 0 dB errors into S, D and I. For DeepFilterNet2 the increase is dominated by insertions: 32 to 210 in English and 125 to 702 in Arabic. The insertion analysis flagged 12 Arabic utterances at 0 dB with hallucinated repetitions after DeepFilterNet2, against 2 without enhancement, which points to hallucinated output when Whisper receives audio with unfamiliar artefacts. ClearSpeechNet slightly reduced insertions at 0 dB (32 to 29 in English, 125 to 113 in Arabic).
+
+\begin{table}[!t]
+\centering
+\caption{Error Types at 0 dB on Test (Word Counts)}
+\label{tab:sdi}
+\begin{tabular}{@{}lrrrr@{}}
+\toprule
+Method & S & D & I & WER \\
+\midrule
+\multicolumn{5}{@{}l}{\emph{English (4,378 reference words)}} \\
+No enhancement & 295 & 60 & 32 & 8.84\% \\
+DeepFilterNet2 & 457 & 102 & 210 & 17.57\% \\
+ClearSpeechNet v4 & 299 & 57 & 29 & 8.79\% \\
+\midrule
+\multicolumn{5}{@{}l}{\emph{Arabic (3,739 reference words)}} \\
+No enhancement & 1,480 & 90 & 125 & 45.33\% \\
+DeepFilterNet2 & 1,658 & 163 & 702 & 67.48\% \\
+ClearSpeechNet v4 & 1,480 & 87 & 113 & 44.93\% \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Noise Categories}
+
+At 0 dB the \emph{other noise} category (short, non-stationary sounds) was much harder than background noise: 11.32\% against 6.03\% WER in English and 51.57\% against 39.27\% in Arabic without enhancement. DeepFilterNet2 hurt most on this category (25.23\% in English, 83.17\% in Arabic). ClearSpeechNet matched the baseline on both categories.
+
+\subsection{Arabic-Specific Errors}
+
+Most Arabic errors are substitutions even on clean speech (907 of 1,012 errors). Because the normalisation does not merge spelling forms such as hamza variants or \emph{taa marbuta} and \emph{haa}, part of the Arabic WER can reflect spelling rather than recognition. One case where enhancement hurt: at 20 dB, ClearSpeechNet v4 raised Arabic insertions from 59 to 99 and WER from 28.03\% to 29.10\%. The mask floor was tuned at 10 and 0 dB only, so mild-noise behaviour was not part of the tuning objective.
+
+\section{ClearSpeech-ASR: Our Arabic Recogniser}
+
+The team's web demo has an Arabic option that replaces Whisper Small with ClearSpeech-ASR, a separate model built earlier by a team member with a collaborator outside the team. It is Whisper Large-v3 Turbo~\cite{radford2023} fine-tuned with LoRA~\cite{hu2022} (rank 16, alpha 32, dropout 0.05, on the attention and feed-forward layers of the encoder and decoder; learning rate $5\times10^{-4}$, batch 2 with 4 accumulation steps, best checkpoint at step 1,000 by validation WER). The adapters were trained on an NVIDIA RTX 3070 Laptop GPU (8 GB); 17 LoRA configurations, including the selected one, took 24.44 hours in total including evaluation. Its training data was Egyptian Arabic diary recordings from consenting volunteers and 23 programmes (3.76 h) of MGB-3 broadcast speech~\cite{ali2017}. On 12 held-out MGB-3 test programmes (289 clips, 17,512 words) it scored 30.53\% WER and 15.53\% CER, against 45.95\% and 26.51\% for the base model.
+
+These MGB-3 numbers come from that model's own evaluation. We then evaluated ClearSpeech-ASR on exactly the same 800 Arabic test mixtures and with the same normalisation as the enhancement study (Table~\ref{tab:csasr}). It lowered WER by 20.9\%, 22.3\%, 26.0\% and 18.7\% relative at clean, 20, 10 and 0 dB, an effect about twenty times larger than the best enhancer. Adding ClearSpeechNet v4 in front of it changed WER by less than 0.15 points at every level, the same pattern as with Whisper Small. The submitted image runs ClearSpeech-ASR on Arabic test clips and on any audio supplied by the evaluators.
+
+\begin{table}[!t]
+\centering
+\caption{Arabic Test WER / CER (\%), Same 200 Utterances}
+\label{tab:csasr}
+\begin{tabular}{@{}lrrrr@{}}
+\toprule
+Recogniser & Clean & 20 dB & 10 dB & 0 dB \\
+\midrule
+Whisper Small & 27.07 & 28.03 & 31.83 & 45.33 \\
+ & 9.15 & 8.53 & 10.99 & 19.61 \\
+\textbf{ClearSpeech-ASR} & \textbf{21.40} & \textbf{21.77} & \textbf{23.56} & \textbf{36.85} \\
+ & 6.70 & 6.88 & 7.62 & 13.53 \\
+ClearSpeech-ASR + v4 & 21.37 & 21.85 & 23.51 & 36.72 \\
+ & 6.72 & 6.95 & 7.60 & 13.52 \\
+\bottomrule
+\end{tabular}
+\\[1mm]{\footnotesize First row of each pair: WER; second: CER.}
+\end{table}
+
+\section{Discussion}
+
+The main finding is negative but clear. On these data, no front-end enhancer improved a frozen Whisper Small model, and a strong pretrained enhancer made it much worse. Whisper was already trained on noisy audio, so mild noise costs it little, and at 0 dB the enhancer cannot restore what the noise has masked. DeepFilterNet2 is designed for perceptual quality, and its output triggered many inserted words.
+
+The ASR-aware loss moved ClearSpeechNet towards Whisper's view of clean speech, and the dev-tuned mask floors kept the model from damaging speech. The result is an enhancer that is safe but transparent. The ClearSpeech-ASR results support this: adapting the recogniser to the target speech gave a 19--26\% relative reduction, while no front-end gave more than about 2\%. Training the recogniser on noisy audio, or the enhancer jointly with the recogniser's loss on transcripts, is more likely to help than a separate front-end.
+
+\subsection{Limitations}
+
+\begin{itemize}
+\item Arabic evaluation used FLEURS read speech, not the Common Voice Arabic release planned in the proposal, and FLEURS has no speaker IDs.
+\item The MUSAN mirror has no interfering-speech category, so babble noise was not tested.
+\item Noise was added synthetically, without reverberation or Lombard speech.
+\item ClearSpeechNet v4 was selected on English development data only.
+\item Only Whisper Small was tested as the recogniser in the result tables.
+\end{itemize}
+
+\section{Conclusion and Future Work}
+
+Speech enhancement before Whisper Small did not reach the 10\% relative WER reduction target in English or Arabic. Our ClearSpeechNet v4 matched the baseline within confidence intervals and did not harm clean speech, while DeepFilterNet2 roughly doubled English WER at 0 dB through hallucinated insertions. In Arabic, replacing Whisper Small with our fine-tuned ClearSpeech-ASR lowered test WER by about a fifth at every noise level.
+
+Future work should add interfering speech and real noisy recordings, evaluate on Common Voice Arabic with speaker separation, and compare front-end enhancement with fine-tuning the recogniser on noisy audio.
+
+\section*{Reproducibility}
+
+The project is delivered as a Docker image (\texttt{ghcr.io/mhmdwael77/proj-g13:submission}) that runs offline on CPU only. With no arguments it loads the saved Whisper Small, ClearSpeechNet v4 and ClearSpeech-ASR models, re-evaluates them on a fixed subset of the test mixtures, transcribes any audio placed in \texttt{/data}, and writes the results, training curves and error analysis to \texttt{/out}. The full study (200 utterances per language) is reproduced with the scripts and fixed configuration in the repository.
+
+\section*{Group Contributions}
+
+All members reviewed the final work.
+
+\begin{table}[!h]
+\centering
+\begin{tabular}{@{}llp{3.5cm}@{}}
+\toprule
+Member & Student ID & Contribution \\
+\midrule
+Mohamed Wael & 202201445 & Coordination, Whisper baseline, ClearSpeechNet training, demo and Docker image \\
+Hossam Nabil & 202202228 & Dataset preparation and noise mixing \\
+Mohammed Ahmed & 202201266 & Enhancement methods and experiments \\
+Mohamed Islam & 202201690 & Evaluation, statistics and demo \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{thebibliography}{12}
+
+\bibitem{radford2023}
+A. Radford, J. W. Kim, T. Xu, G. Brockman, C. McLeavey, and I. Sutskever, ``Robust speech recognition via large-scale weak supervision,'' in \emph{Proc. ICML}, 2023.
+
+\bibitem{sainburg2020}
+T. Sainburg, M. Thielk, and T. Q. Gentner, ``Finding, visualizing, and quantifying latent structure across diverse animal vocal repertoires,'' \emph{PLoS Computational Biology}, vol. 16, no. 10, 2020.
+
+\bibitem{schroter2022}
+H. Schr\"oter, A. N. Escalante-B., T. Rosenkranz, and A. Maier, ``DeepFilterNet2: Towards real-time speech enhancement on embedded devices for full-band audio,'' in \emph{Proc. IWAENC}, 2022.
+
+\bibitem{wang2018}
+D. Wang and J. Chen, ``Supervised speech separation based on deep learning: An overview,'' \emph{IEEE/ACM Trans. Audio, Speech, Lang. Process.}, vol. 26, no. 10, pp. 1702--1726, 2018.
+
+\bibitem{iwamoto2022}
+K. Iwamoto, T. Ochiai, M. Delcroix, R. Ikeshita, H. Sato, S. Araki, and S. Katagiri, ``How bad are artifacts?: Analyzing the impact of speech enhancement errors on ASR,'' in \emph{Proc. Interspeech}, 2022.
+
+\bibitem{panayotov2015}
+V. Panayotov, G. Chen, D. Povey, and S. Khudanpur, ``LibriSpeech: An ASR corpus based on public domain audio books,'' in \emph{Proc. ICASSP}, 2015.
+
+\bibitem{conneau2023}
+A. Conneau, M. Ma, S. Khanuja, Y. Zhang, V. Axelrod, S. Dalmia, J. Riesa, C. Rivera, and A. Bapna, ``FLEURS: Few-shot learning evaluation of universal representations of speech,'' in \emph{Proc. IEEE SLT}, 2023.
+
+\bibitem{snyder2015}
+D. Snyder, G. Chen, and D. Povey, ``MUSAN: A music, speech, and noise corpus,'' arXiv:1510.08484, 2015.
+
+\bibitem{loshchilov2019}
+I. Loshchilov and F. Hutter, ``Decoupled weight decay regularization,'' in \emph{Proc. ICLR}, 2019.
+
+\bibitem{holm1979}
+S. Holm, ``A simple sequentially rejective multiple test procedure,'' \emph{Scandinavian Journal of Statistics}, vol. 6, no. 2, pp. 65--70, 1979.
+
+\bibitem{hu2022}
+E. J. Hu, Y. Shen, P. Wallis, Z. Allen-Zhu, Y. Li, S. Wang, L. Wang, and W. Chen, ``LoRA: Low-rank adaptation of large language models,'' in \emph{Proc. ICLR}, 2022.
+
+\bibitem{ali2017}
+A. Ali, S. Vogel, and S. Renals, ``Speech recognition challenge in the wild: Arabic MGB-3,'' in \emph{Proc. IEEE ASRU}, 2017.
+
+\end{thebibliography}
+
+\end{document}
